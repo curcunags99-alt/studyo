@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d14" />
+  <title>AI Altyazı Stüdyosu v4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;800;900&family=Roboto:ital,wght@0,700;0,900;1,900&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0b0d14; --surface:#141824; --surface-2:#1c2233; --border:#283047; --text:#f1f5f9; --muted:#94a3b8; --primary:#6366f1; --accent:#facc15; --danger:#ef4444; --radius:14px; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; min-height:100dvh; padding-bottom:calc(95px + env(safe-area-inset-bottom)); }
+    header { position:sticky; top:0; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:rgba(11,13,20,0.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px; }
+    .brand-dot { width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#facc15,#f59e0b); color:#0b0d14; font-weight:900; display:grid; place-items:center; font-size:13px; }
+    .icon-btn { background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer; }
+    .icon-btn.ok { border-color:rgba(34,197,94,0.45); color:#86efac; }
+    .icon-btn.warn { border-color:rgba(250,204,21,0.5); color:var(--accent); }
+    main { max-width:720px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .stage-card { background:#05060a; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    .empty-stage { padding:30px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; }
+    .empty-stage p { margin:0; color:var(--muted); font-size:13.5px; line-height:1.45; }
+    .canvas-stage { width:100%; background:#000; display:flex; flex-direction:column; align-items:center; }
+    .canvas-box { width:100%; max-height:52vh; display:flex; align-items:center; justify-content:center; background:#05060a; overflow:hidden; padding:6px; }
+    canvas#previewCanvas { max-width:100%; max-height:50vh; width:auto; height:auto; border-radius:8px; background:#000; cursor:pointer; display:block; }
+    .player-controls { width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; background:#0d1019; border-top:1px solid var(--border); }
+    .ctrl-btn { background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:8px; width:36px; height:34px; font-size:14px; font-weight:700; cursor:pointer; flex-shrink:0; display:grid; place-items:center; }
+    .time-label { font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px; display:flex; flex-direction:column; gap:11px; }
+    .card-title { font-size:13.5px; font-weight:800; color:#e2e8f0; display:flex; align-items:center; justify-content:space-between; margin:0; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+    label.field { display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:600; color:var(--muted); }
+    input[type="text"],input[type="password"],input[type="number"],select,textarea { width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:9px 11px; font-size:13.5px; font-family:inherit; outline:none; }
+    input[type="color"] { width:100%; height:38px; padding:3px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; cursor:pointer; }
+    input:focus,select:focus,textarea:focus { border-color:var(--primary); }
+    .btn { width:100%; border:none; border-radius:12px; padding:12px 14px; font-size:14.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; position:relative; }
+    .btn:disabled { opacity:0.45; cursor:not-allowed; }
+    .btn-primary { background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; }
+    .btn-accent { background:linear-gradient(135deg,#facc15,#f59e0b); color:#0b0d14; }
+    .btn-secondary { background:var(--surface-2); border:1px solid var(--border); color:var(--text); }
+    .btn-danger { background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; }
+    .btn-sm { padding:6px 9px; font-size:12px; border-radius:8px; width:auto; }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; background:var(--surface); padding:4px; border-radius:12px; border:1px solid var(--border); }
+    .tab-btn { background:transparent; border:none; color:var(--muted); padding:9px 4px; border-radius:9px; font-size:12px; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:var(--primary); color:#fff; }
+    .tab-panel { display:none; flex-direction:column; gap:12px; }
+    .tab-panel.active { display:flex; }
+    .status-box { display:none; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.4); border-radius:12px; padding:11px 12px; font-size:12.5px; line-height:1.45; word-break:break-word; }
+    .status-box.show { display:block; }
+    .status-box.error { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.45); color:#fecaca; }
+    .status-box.success { background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.45); color:#bbf7d0; }
+    .progress-bar-wrap { width:100%; height:7px; background:var(--surface-2); border-radius:99px; overflow:hidden; margin-top:7px; }
+    .progress-bar-fill { height:100%; width:0%; background:linear-gradient(90deg,#6366f1,#facc15); transition:width 0.2s linear; }
+    .sub-list { display:flex; flex-direction:column; gap:9px; max-height:55vh; overflow-y:auto; }
+    .sub-item { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:9px; display:flex; flex-direction:column; gap:7px; }
+    .sub-item.active-cue { border-color:var(--accent); box-shadow:0 0 0 1px rgba(250,204,21,0.35); }
+    .sub-times { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .sub-orig { font-size:11px; color:var(--muted); background:rgba(0,0,0,0.28); padding:4px 8px; border-radius:7px; }
+    .time-input { width:66px !important; padding:5px 6px !important; font-size:12px !important; text-align:center; }
+    .sub-text-input { resize:vertical; min-height:42px; font-size:13.5px; padding:7px 9px; }
+    .chip-row { display:flex; gap:7px; flex-wrap:wrap; }
+    .chip { padding:6px 10px; border-radius:99px; font-size:11.5px; font-weight:700; background:var(--surface-2); border:1px solid var(--border); color:var(--text); cursor:pointer; }
+    .chip.selected { background:rgba(250,204,21,0.18); border-color:var(--accent); color:var(--accent); }
+    .list-row { display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-size:13px; }
+    input[type="range"] { width:100%; accent-color:var(--accent); }
+    .toggle-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .toggle-label { display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; font-weight:600; }
+    details.panel-acc { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    details.panel-acc summary { padding:13px 14px; font-size:13.5px; font-weight:800; cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; }
+    details.panel-acc summary::-webkit-details-marker { display:none; }
+    details.panel-acc summary::after { content:'\25BE'; color:var(--muted); transition:transform 0.2s; }
+    details.panel-acc[open] summary::after { transform:rotate(180deg); }
+    .acc-body { padding:11px 13px 13px; display:flex; flex-direction:column; gap:11px; border-top:1px solid rgba(40,48,71,0.5); }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); z-index:100; display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:100%; max-width:440px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+    .modal h3 { margin:0; font-size:17px; }
+    .hint { font-size:11.5px; color:var(--muted); line-height:1.45; margin:0; }
+    .file-pill { display:flex; align-items:center; justify-content:space-between; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 11px; font-size:12.5px; }
+    .badge { font-size:11px; padding:2px 7px; border-radius:99px; background:rgba(34,197,94,0.16); color:#86efac; font-weight:700; }
+    .hidden { display:none !important; }
+    .sr-file { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none; }
+    video#sourceVideo { position:fixed; top:-9999px; left:-9999px; width:2px; height:2px; opacity:0.01; pointer-events:none; }
+  </style>
+</head>
+<body>
+<video id="sourceVideo" playsinline preload="auto"></video>
+<header>
+  <div class="brand"><div class="brand-dot">CC</div><span>AI Altyazı Stüdyosu</span></div>
+  <button id="apiSettingsBtn" type="button" class="icon-btn warn">🔑 API Gir</button>
+</header>
+<main>
+  <section class="stage-card">
+    <div id="emptyStage" class="empty-stage">
+      <div style="font-size:36px;">🎬</div>
+      <div style="font-weight:800;font-size:16px;">Kendi Altyazı & Yayın Stüdyon</div>
+      <p>Kadraj, üst başlık, logo, özel font, sözlük ve sarı-siyah altyazı ayarların kalıcı olarak kaydedilir.</p>
+      <label class="btn btn-accent" style="max-width:260px;">📂 Galeriden Video Seç<input id="videoInput" type="file" accept="video/*" class="sr-file" /></label>
+    </div>
+    <div id="playerStage" class="canvas-stage hidden">
+      <div class="canvas-box"><canvas id="previewCanvas"></canvas></div>
+      <div class="player-controls">
+        <button id="playPauseBtn" type="button" class="ctrl-btn">▶</button>
+        <input id="seekSlider" type="range" min="0" max="100" step="0.05" value="0" />
+        <span id="timeLabel" class="time-label">0:00 / 0:00</span>
+        <button id="muteBtn" type="button" class="ctrl-btn">🔊</button>
+      </div>
+    </div>
+  </section>
+  <div id="fileBar" class="file-pill hidden">
+    <span id="fileNameLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:68%;">video.mp4</span>
+    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Değiştir<input id="videoInputChange" type="file" accept="video/*" class="sr-file" /></label>
+  </div>
+  <div id="statusBox" class="status-box">
+    <div id="statusText">Hazır.</div>
+    <div id="progressWrap" class="progress-bar-wrap hidden"><div id="progressFill" class="progress-bar-fill"></div></div>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="translate">1. Çevir</button>
+    <button type="button" class="tab-btn" data-tab="edit">2. Düzenle</button>
+    <button type="button" class="tab-btn" data-tab="design">3. Tasarım</button>
+    <button type="button" class="tab-btn" data-tab="export">4. Şablon & İndir</button>
+  </div>
+  <section id="tab-translate" class="tab-panel active">
+    <div class="card">
+      <h2 class="card-title">Çeviri & Mod Ayarları</h2>
+      <div class="grid-2">
+        <label class="field">Konuşma Dili
+          <select id="sourceLang">
+            <option value="otomatik algıla" selected>Otomatik Algıla</option>
+            <option value="İngilizce">İngilizce</option><option value="Rusça">Rusça</option>
+            <option value="İspanyolca">İspanyolca</option><option value="İtalyanca">İtalyanca</option>
+            <option value="Fransızca">Fransızca</option><option value="Almanca">Almanca</option>
+            <option value="Portekizce">Portekizce</option><option value="Arapça">Arapça</option>
+            <option value="Japonca">Japonca</option>
+          </select>
+        </label>
+        <label class="field">Çeviri Modu
+          <select id="transMode">
+            <option value="exact" selected>Birebir Röportaj (Eksiksiz)</option>
+            <option value="social">Kısa & Vurucu Sosyal Medya</option>
+            <option value="sports">Spor & Futbol Bülteni</option>
+            <option value="casual">Samimi / Mizahi Dil</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">Altyazı Akışı (Satır Bölme)
+        <select id="chunkStyle">
+          <option value="short" selected>Kısa & Dinamik (3-4 kelime, tek satır)</option>
+          <option value="medium">Orta (5-8 kelime, 1-2 satır)</option>
+          <option value="long">Tam Cümleler</option>
+        </select>
+      </label>
+      <label class="field">Bu Videoya Özel Not (İsteğe bağlı)
+        <input id="contextHint" type="text" placeholder="Örn: Maç sonu röportajı, sunucu espri yapıyor..." />
+      </label>
+      <button id="generateBtn" type="button" class="btn btn-primary" disabled>✨ En Güçlü AI ile Türkçe Altyazı Oluştur</button>
+      <p class="hint">Model: <strong id="activeModelBadge">🚀 Otomatik En Güçlü Model</strong></p>
+    </div>
+    <details class="panel-acc">
+      <summary><span>📖 Kişisel Sözlük (Kalıcı)</span><span id="glossaryBadge" class="badge">Boş</span></summary>
+      <div class="acc-body">
+        <p class="hint">Her satıra bir özel isim, marka, futbolcu veya terim yaz. Otomatik kaydedilir ve her çeviride yapay zekaya gönderilir.</p>
+        <textarea id="glossaryInput" rows="4" placeholder="Galatasaray&#10;Okan Buruk&#10;Victor Osimhen&#10;Şampiyonlar Ligi"></textarea>
+      </div>
+    </details>
+  </section>
+  <section id="tab-edit" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>Altyazılar (<span id="subCount">0</span>)</span>
+        <div style="display:flex;gap:5px;">
+          <button id="shiftMinusBtn" type="button" class="btn btn-secondary btn-sm">-0.2s</button>
+          <button id="shiftPlusBtn" type="button" class="btn btn-secondary btn-sm">+0.2s</button>
+          <button id="addCueBtn" type="button" class="btn btn-secondary btn-sm">+ Ekle</button>
+        </div>
+      </div>
+      <div id="subList" class="sub-list"><p class="hint" style="text-align:center;padding:18px 0;">Henüz altyazı yok. "1. Çevir" sekmesinden oluştur.</p></div>
+    </div>
+  </section>
+  <section id="tab-design" class="tab-panel">
+    <details class="panel-acc" open>
+      <summary>🎨 Altyazı Stili (Kalıcı Kayıtlı)</summary>
+      <div class="acc-body">
+        <div class="chip-row" id="presetRow">
+          <button type="button" class="chip selected" data-preset="yellow_black">⭐ Sarı / Siyah Kutu</button>
+          <button type="button" class="chip" data-preset="white_black">Beyaz / Siyah Kutu</button>
+          <button type="button" class="chip" data-preset="social_stroke">Beyaz Konturlu</button>
+        </div>
+        <label class="field">Yazı Tipi (Font)
+          <select id="fontFamily">
+            <option value="'Roboto', sans-serif" selected>Roboto Black</option>
+            <option value="'Montserrat', sans-serif">Montserrat ExtraBold</option>
+            <option value="'Inter', sans-serif">Inter Bold</option>
+            <option value="Arial, sans-serif">Arial Kalın</option>
+          </select>
+        </label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;flex:1;">🔤 Özel Font Yükle (.ttf / .otf)<input id="customFontInput" type="file" accept=".ttf,.otf,.woff,.woff2" class="sr-file" /></label>
+        </div>
+        <div id="customFontsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div class="grid-3">
+          <label class="field">Yazı Rengi<input id="textColor" type="color" value="#facc15" /></label>
+          <label class="field">Kutu Rengi<input id="bgColor" type="color" value="#000000" /></label>
+          <label class="field">Opak: <span id="bgOpacityVal">95</span>%<input id="bgOpacitySlider" type="range" min="20" max="100" step="5" value="95" /></label>
+        </div>
+        <label class="field">Yazı Boyutu: <span id="fontSizeVal">4.4</span>%<input id="fontSizeSlider" type="range" min="2.4" max="8.5" step="0.2" value="4.4" /></label>
+        <label class="field">Alttan Konum: <span id="posYVal">12</span>%<input id="posYSlider" type="range" min="3" max="82" step="1" value="12" /></label>
+        <div class="toggle-row">
+          <label class="toggle-label"><input id="bgBoxToggle" type="checkbox" checked /> Siyah Arka Plan</label>
+          <label class="toggle-label"><input id="strokeToggle" type="checkbox" /> Dış Çizgi</label>
+          <label class="toggle-label"><input id="uppercaseToggle" type="checkbox" /> BÜYÜK HARF</label>
+          <label class="toggle-label"><input id="italicToggle" type="checkbox" /> İtalik</label>
+        </div>
+      </div>
+    </details>
+    <details class="panel-acc">
+      <summary>📐 Sosyal Medya Kadrajı (9:16 / 4:5 / 1:1)</summary>
+      <div class="acc-body">
+        <div class="grid-2">
+          <label class="field">Video Formatı
+            <select id="aspectRatio">
+              <option value="original" selected>Orijinal Boyut</option>
+              <option value="9:16">9:16 (Reels / TikTok / Shorts)</option>
+              <option value="4:5">4:5 (Instagram / X Dikey)</option>
+              <option value="1:1">1:1 (Kare)</option>
+            </select>
+          </label>
+          <label class="field">Boşluk Doldurma
+            <select id="bgFillMode">
+              <option value="blur" selected>Bulanık Arka Plan</option>
+              <option value="black">Tam Siyah</option>
+              <option value="zoom">Ekranı Doldur (Kırp)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Video Dikey Kaydırma: <span id="videoOffsetYVal">0</span>%<input id="videoOffsetY" type="range" min="-25" max="25" step="1" value="0" /></label>
+      </div>
+    </details>
+    <details class="panel-acc">
+      <summary>🏷️ Üst Başlık Bandı</summary>
+      <div class="acc-body">
+        <div class="toggle-row">
+          <label class="toggle-label"><input id="bannerToggle" type="checkbox" /> Üst Başlık Bandını Göster</label>
+          <label class="toggle-label"><input id="bannerFullWidth" type="checkbox" checked /> Tam Genişlik Bant</label>
+        </div>
+        <label class="field">Başlık Metni<textarea id="bannerText" rows="2" placeholder="Örn: MAÇ SONU ÇOK KONUŞULACAK AÇIKLAMA!"></textarea></label>
+        <div class="grid-2">
+          <label class="field">Bant Rengi<input id="bannerBgColor" type="color" value="#000000" /></label>
+          <label class="field">Başlık Yazı Rengi<input id="bannerTextColor" type="color" value="#facc15" /></label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Boyut: <span id="bannerSizeVal">4.2</span>%<input id="bannerSizeSlider" type="range" min="2.2" max="7.5" step="0.2" value="4.2" /></label>
+          <label class="field">Üstten Boşluk: <span id="bannerPosYVal">4</span>%<input id="bannerPosYSlider" type="range" min="0" max="30" step="1" value="4" /></label>
+        </div>
+      </div>
+    </details>
+    <details class="panel-acc">
+      <summary>🛡️ Logo / Filigran</summary>
+      <div class="acc-body">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;flex:1;">🖼️ PNG Logo Seç<input id="logoInput" type="file" accept="image/*" class="sr-file" /></label>
+          <button id="clearLogoBtn" type="button" class="btn btn-danger btn-sm hidden">Logoyu Sil</button>
+        </div>
+        <div id="logoStatus" class="hint">Logo yüklenmedi. Şeffaf PNG önerilir.</div>
+        <div class="toggle-row"><label class="toggle-label"><input id="logoToggle" type="checkbox" checked /> Logoyu Videoda Göster</label></div>
+        <div class="grid-2">
+          <label class="field">Logo Konumu
+            <select id="logoPos">
+              <option value="top-right" selected>Sağ Üst</option><option value="top-left">Sol Üst</option>
+              <option value="top-center">Üst Orta</option><option value="bottom-right">Sağ Alt</option>
+              <option value="bottom-left">Sol Alt</option><option value="bottom-center">Alt Orta</option>
+            </select>
+          </label>
+          <label class="field">Kenar Boşluğu: <span id="logoMarginVal">4</span>%<input id="logoMarginSlider" type="range" min="1" max="20" step="1" value="4" /></label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Logo Boyutu: <span id="logoSizeVal">18</span>%<input id="logoSizeSlider" type="range" min="6" max="45" step="1" value="18" /></label>
+          <label class="field">Opaklık: <span id="logoOpacityVal">90</span>%<input id="logoOpacitySlider" type="range" min="15" max="100" step="5" value="90" /></label>
+        </div>
+      </div>
+    </details>
+  </section>
+  <section id="tab-export" class="tab-panel">
+    <div class="card">
+      <h2 class="card-title">💾 Kayıtlı Sayfa Şablonları</h2>
+      <p class="hint">Font, sarı-siyah stil, kadraj, üst başlık ve logo ayarlarını tek paket halinde kaydet; her videoda tek tıkla uygula.</p>
+      <div style="display:flex;gap:8px;">
+        <input id="templateNameInput" type="text" placeholder="Şablon adı (Örn: Reels Ana Sayfa)" />
+        <button id="saveTemplateBtn" type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;">Kaydet</button>
+      </div>
+      <div id="templateList" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+    <div class="card">
+      <h2 class="card-title">🚀 Dışa Aktar ve İndir</h2>
+      <button id="exportVideoBtn" type="button" class="btn btn-accent" disabled>🎥 Altyazılı Videoyu Oluştur ve İndir</button>
+      <button id="cancelExportBtn" type="button" class="btn btn-danger hidden">✖ Render İşlemini İptal Et</button>
+      <button id="downloadSrtBtn" type="button" class="btn btn-secondary" disabled>📄 Sadece .SRT Altyazı Dosyasını İndir</button>
+      <p class="hint">Önizlemede gördüğün kadraj, üst başlık, logo ve sarı-siyah altyazı videoya kalıcı olarak işlenir. İşlem bitene kadar ekrandan ayrılma.</p>
+    </div>
+  </section>
+</main>
+<div id="apiModal" class="modal-backdrop">
+  <div class="modal">
+    <h3>🔑 Gemini API Ayarları</h3>
+    <p class="hint">Anahtar: <strong>aistudio.google.com/apikey</strong> (Sadece senin cihazında saklanır)</p>
+    <label class="field">Gemini API Anahtarı<input id="apiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" /></label>
+    <label class="field">Model Seçimi
+      <select id="modelSelect">
+        <option value="auto_best" selected>🚀 Otomatik En Güçlü Model (Önerilen)</option>
+        <option value="gemini-4-neon">gemini-4-neon</option><option value="gemini-3.6-flash">gemini-3.6-flash</option>
+        <option value="gemini-helium">gemini-helium</option><option value="gemini-3.5-pro">gemini-3.5-pro</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash</option><option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        <option value="custom">Özel Model Adı Gir...</option>
+      </select>
+    </label>
+    <label id="customModelWrap" class="field hidden">Özel Model Kimliği<input id="customModelInput" type="text" placeholder="Örn: gemini-3.5-pro" /></label>
+    <button id="scanModelsBtn" type="button" class="btn btn-secondary btn-sm" style="width:100%;">🔍 Anahtarıma Açık En Güçlü Modelleri Tara</button>
+    <div id="scanInfo" class="hint"></div>
+    <div class="grid-2">
+      <button id="closeApiModal" type="button" class="btn btn-secondary">Kapat</button>
+      <button id="saveApiBtn" type="button" class="btn btn-primary">Kaydet</button>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  window.addEventListener('error', function(e) {
+    var box = document.getElementById('statusBox'), txt = document.getElementById('statusText');
+    if (box && txt) { box.className = 'status-box show error'; txt.textContent = 'Uygulama hatası: ' + (e.message || 'Bilinmeyen hata'); }
+  });
+  var memStore = {};
+  var store = {
+    get: function(k) { try { return localStorage.getItem(k); } catch (e) { return memStore[k] || null; } },
+    set: function(k, v) { memStore[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var DB_NAME = 'AIAltyaziStudioDB_v4';
+  function openDB() {
+    return new Promise(function(resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function() {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('logos')) db.createObjectStore('logos', { keyPath: 'id' });
+      };
+      req.onsuccess = function() { resolve(req.result); };
+      req.onerror = function() { reject(req.error); };
+    });
+  }
+  async function idbPut(s, o) { var db = await openDB(); return new Promise(function(res, rej) { var tx = db.transaction(s, 'readwrite'); tx.objectStore(s).put(o); tx.oncomplete = function() { res(); }; tx.onerror = function() { rej(tx.error); }; }); }
+  async function idbGet(s, k) { var db = await openDB(); return new Promise(function(res, rej) { var tx = db.transaction(s, 'readonly'); var r = tx.objectStore(s).get(k); r.onsuccess = function() { res(r.result || null); }; r.onerror = function() { rej(r.error); }; }); }
+  async function idbGetAll(s) { var db = await openDB(); return new Promise(function(res, rej) { var tx = db.transaction(s, 'readonly'); var r = tx.objectStore(s).getAll(); r.onsuccess = function() { res(r.result || []); }; r.onerror = function() { rej(r.error); }; }); }
+  async function idbDelete(s, k) { var db = await openDB(); return new Promise(function(res, rej) { var tx = db.transaction(s, 'readwrite'); tx.objectStore(s).delete(k); tx.oncomplete = function() { res(); }; tx.onerror = function() { rej(tx.error); }; }); }
+  var DEFAULT_STYLE = {
+    fontFamily:"'Roboto', sans-serif", fontSizePct:4.4, textColor:"#facc15", bgColor:"#000000", bgOpacity:95,
+    posYPct:12, bgBox:true, stroke:false, uppercase:false, italic:false, aspectRatio:"original", bgFillMode:"blur",
+    videoOffsetY:0, bannerEnabled:false, bannerFullWidth:true, bannerText:"", bannerBgColor:"#000000",
+    bannerTextColor:"#facc15", bannerSizePct:4.2, bannerPosYPct:4, logoEnabled:true, logoPos:"top-right",
+    logoSizePct:18, logoOpacity:90, logoMarginPct:4, activeLogoId:"active_logo"
+  };
+  var styleState = Object.assign({}, DEFAULT_STYLE);
+  try { var savedSt = JSON.parse(store.get('studio_style_v4') || 'null'); if (savedSt && typeof savedSt === 'object') styleState = Object.assign({}, DEFAULT_STYLE, savedSt); } catch (e) {}
+  function saveStyleState() { store.set('studio_style_v4', JSON.stringify(styleState)); }
+  var prevModel = store.get('gemini_model');
+  if (!prevModel || /^(gemini-2\.|gemini-1\.|gemini-3\.5-flash-lite)$/.test(prevModel)) {
+    if (!store.get('upgraded_v4_model')) { store.set('gemini_model', 'auto_best'); store.set('upgraded_v4_model', '1'); }
+  }
+  var STATIC_PRIORITY = ['gemini-4-neon','gemini-3.6-flash','gemini-helium','gemini-3.5-pro','gemini-3.5-flash','gemini-3.0-pro','gemini-3.0-flash','gemini-2.5-pro','gemini-3.5-flash-lite'];
+  var videoFile = null, videoUrl = null, subtitles = [], isExporting = false, abortExport = false, previewRaf = null;
+  var activeLogoImg = null, activeLogoName = '', customFonts = [], savedTemplates = [];
+  try { savedTemplates = JSON.parse(store.get('studio_templates_v4') || '[]'); } catch (e) { savedTemplates = []; }
+  var blurCanvas = document.createElement('canvas'); blurCanvas.width = 48; blurCanvas.height = 48;
+  var blurCtx = blurCanvas.getContext('2d');
+  function $(id) { return document.getElementById(id); }
+  var els = {
+    sourceVideo:$('sourceVideo'), videoInput:$('videoInput'), videoInputChange:$('videoInputChange'),
+    emptyStage:$('emptyStage'), playerStage:$('playerStage'), previewCanvas:$('previewCanvas'),
+    playPauseBtn:$('playPauseBtn'), seekSlider:$('seekSlider'), timeLabel:$('timeLabel'), muteBtn:$('muteBtn'),
+    fileBar:$('fileBar'), fileNameLabel:$('fileNameLabel'), statusBox:$('statusBox'), statusText:$('statusText'),
+    progressWrap:$('progressWrap'), progressFill:$('progressFill'), sourceLang:$('sourceLang'), transMode:$('transMode'),
+    chunkStyle:$('chunkStyle'), glossaryInput:$('glossaryInput'), glossaryBadge:$('glossaryBadge'),
+    contextHint:$('contextHint'), generateBtn:$('generateBtn'), activeModelBadge:$('activeModelBadge'),
+    subList:$('subList'), subCount:$('subCount'), shiftMinusBtn:$('shiftMinusBtn'), shiftPlusBtn:$('shiftPlusBtn'),
+    addCueBtn:$('addCueBtn'), presetRow:$('presetRow'), fontFamily:$('fontFamily'), customFontInput:$('customFontInput'),
+    customFontsList:$('customFontsList'), textColor:$('textColor'), bgColor:$('bgColor'),
+    bgOpacitySlider:$('bgOpacitySlider'), bgOpacityVal:$('bgOpacityVal'), fontSizeSlider:$('fontSizeSlider'),
+    fontSizeVal:$('fontSizeVal'), posYSlider:$('posYSlider'), posYVal:$('posYVal'), bgBoxToggle:$('bgBoxToggle'),
+    strokeToggle:$('strokeToggle'), uppercaseToggle:$('uppercaseToggle'), italicToggle:$('italicToggle'),
+    aspectRatio:$('aspectRatio'), bgFillMode:$('bgFillMode'), videoOffsetY:$('videoOffsetY'),
+    videoOffsetYVal:$('videoOffsetYVal'), bannerToggle:$('bannerToggle'), bannerFullWidth:$('bannerFullWidth'),
+    bannerText:$('bannerText'), bannerBgColor:$('bannerBgColor'), bannerTextColor:$('bannerTextColor'),
+    bannerSizeSlider:$('bannerSizeSlider'), bannerSizeVal:$('bannerSizeVal'), bannerPosYSlider:$('bannerPosYSlider'),
+    bannerPosYVal:$('bannerPosYVal'), logoInput:$('logoInput'), clearLogoBtn:$('clearLogoBtn'),
+    logoStatus:$('logoStatus'), logoToggle:$('logoToggle'), logoPos:$('logoPos'), logoMarginSlider:$('logoMarginSlider'),
+    logoMarginVal:$('logoMarginVal'), logoSizeSlider:$('logoSizeSlider'), logoSizeVal:$('logoSizeVal'),
+    logoOpacitySlider:$('logoOpacitySlider'), logoOpacityVal:$('logoOpacityVal'), templateNameInput:$('templateNameInput'),
+    saveTemplateBtn:$('saveTemplateBtn'), templateList:$('templateList'), exportVideoBtn:$('exportVideoBtn'),
+    cancelExportBtn:$('cancelExportBtn'), downloadSrtBtn:$('downloadSrtBtn'), apiSettingsBtn:$('apiSettingsBtn'),
+    apiModal:$('apiModal'), apiKeyInput:$('apiKeyInput'), modelSelect:$('modelSelect'),
+    customModelWrap:$('customModelWrap'), customModelInput:$('customModelInput'), scanModelsBtn:$('scanModelsBtn'),
+    scanInfo:$('scanInfo'), closeApiModal:$('closeApiModal'), saveApiBtn:$('saveApiBtn')
+  };
+  var previewCtx = els.previewCanvas.getContext('2d');
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function fmtClock(sec) { if (!isFinite(sec) || sec < 0) return '0:00'; return Math.floor(sec/60) + ':' + String(Math.floor(sec%60)).padStart(2,'0'); }
+  function hexToRgba(hex, pct) {
+    var h = (hex || '#000000').replace('#','');
+    var full = h.length === 3 ? h.split('').map(function(c){return c+c;}).join('') : h.padEnd(6,'0');
+    return 'rgba('+(parseInt(full.slice(0,2),16)||0)+','+(parseInt(full.slice(2,4),16)||0)+','+(parseInt(full.slice(4,6),16)||0)+','+(pct/100).toFixed(2)+')';
+  }
+  function setStatus(msg, type, progress) {
+    type = type || 'info';
+    els.statusBox.className = 'status-box show' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+    els.statusText.textContent = msg;
+    if (progress === undefined || progress === null) els.progressWrap.classList.add('hidden');
+    else { els.progressWrap.classList.remove('hidden'); els.progressFill.style.width = Math.max(0, Math.min(100, progress)) + '%'; }
+  }
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      $('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+  function switchTab(name) { var el = document.querySelector('.tab-btn[data-tab="' + name + '"]'); if (el) el.click(); }
+  els.glossaryInput.value = store.get('studio_glossary_v4') || '';
+  if (store.get('studio_trans_mode_v4')) els.transMode.value = store.get('studio_trans_mode_v4');
+  if (store.get('studio_chunk_style_v4')) els.chunkStyle.value = store.get('studio_chunk_style_v4');
+  if (store.get('studio_source_lang_v4')) els.sourceLang.value = store.get('studio_source_lang_v4');
+  function updateGlossaryBadge() {
+    var count = els.glossaryInput.value.split('\n').map(function(l){return l.trim();}).filter(Boolean).length;
+    els.glossaryBadge.textContent = count ? (count + ' terim kayıtlı') : 'Boş';
+  }
+  updateGlossaryBadge();
+  els.glossaryInput.addEventListener('input', function() { store.set('studio_glossary_v4', els.glossaryInput.value); updateGlossaryBadge(); });
+  els.transMode.addEventListener('change', function() { store.set('studio_trans_mode_v4', els.transMode.value); });
+  els.chunkStyle.addEventListener('change', function() { store.set('studio_chunk_style_v4', els.chunkStyle.value); });
+  els.sourceLang.addEventListener('change', function() { store.set('studio_source_lang_v4', els.sourceLang.value); });
+  function getApiKey() { return (store.get('gemini_api_key') || '').trim(); }
+  function getSavedMode() { return store.get('gemini_model') || 'auto_best'; }
+  function refreshApiButton() {
+    if (getApiKey()) { els.apiSettingsBtn.className = 'icon-btn ok'; els.apiSettingsBtn.textContent = '🔑 API Hazır'; }
+    else { els.apiSettingsBtn.className = 'icon-btn warn'; els.apiSettingsBtn.textContent = '🔑 API Gir'; }
+    var m = getSavedMode();
+    els.activeModelBadge.textContent = m === 'auto_best' ? '🚀 Otomatik En Güçlü Model' : (m === 'custom' ? (store.get('gemini_custom_model') || 'auto_best') : m);
+  }
+  function scoreModel(name) {
+    var n = name.toLowerCase(), score = 0, ver = n.match(/gemini-(\d+(?:\.\d+)?)/);
+    if (ver) score += parseFloat(ver[1]) * 100;
+    if (n.indexOf('argon') !== -1) score += 450; else if (n.indexOf('carbon') !== -1) score += 440;
+    else if (n.indexOf('neon') !== -1) score += 430; else if (n.indexOf('helium') !== -1) score += 390;
+    else if (n.indexOf('hydrogen') !== -1) score += 370;
+    if (n.indexOf('ultra') !== -1) score += 70; else if (n.indexOf('pro') !== -1) score += 55;
+    else if (n.indexOf('flash') !== -1 && n.indexOf('lite') === -1) score += 30; else if (n.indexOf('lite') !== -1) score += 5;
+    if (/gemini-(1\.|2\.0)/.test(n)) score -= 400; if (n === 'gemini-2.5-flash') score -= 250;
+    if (n.indexOf('latest') !== -1) score += 8; if (n.indexOf('exp') !== -1) score -= 4;
+    return score;
+  }
+  async function fetchRankedModels(apiKey) {
+    var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+    var data = await resp.json().catch(function(){return {};});
+    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('HTTP ' + resp.status));
+    var excluded = /embedding|imagen|veo|tts|aqa|robotics|image-gen|image-preview|lyria|computer-use|deep-research|live|native-audio/i;
+    var names = (data.models || []).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent') !== -1;})
+      .map(function(m){return m.name.replace(/^models\//,'');}).filter(function(n){return /^gemini-/i.test(n) && !excluded.test(n);});
+    return Array.from(new Set(names)).sort(function(a,b){return scoreModel(b)-scoreModel(a);});
+  }
+  els.scanModelsBtn.onclick = async function() {
+    var key = els.apiKeyInput.value.trim() || getApiKey();
+    if (!key) { els.scanInfo.textContent = 'Önce API anahtarını yapıştır.'; return; }
+    els.scanInfo.textContent = 'Aktif modeller taranıyor...';
+    try {
+      var models = await fetchRankedModels(key);
+      if (!models.length) { els.scanInfo.textContent = 'Uygun model bulunamadı.'; return; }
+      els.modelSelect.innerHTML = '';
+      var autoOpt = document.createElement('option'); autoOpt.value = 'auto_best'; autoOpt.textContent = '🚀 Otomatik En Güçlü (1. Sıra: ' + models[0] + ')';
+      els.modelSelect.appendChild(autoOpt);
+      models.forEach(function(m, i) { var o = document.createElement('option'); o.value = m; o.textContent = (i===0?'⭐ ':'') + m; els.modelSelect.appendChild(o); });
+      var co = document.createElement('option'); co.value = 'custom'; co.textContent = 'Özel Model Adı Gir...'; els.modelSelect.appendChild(co);
+      els.modelSelect.value = 'auto_best'; els.customModelWrap.classList.add('hidden');
+      els.scanInfo.textContent = models.length + ' model bulundu. Sıra: ' + models.slice(0,3).join(' -> ');
+    } catch (e) { els.scanInfo.textContent = 'Tarama hatası: ' + e.message; }
+  };
+  els.apiSettingsBtn.onclick = function() {
+    els.apiKeyInput.value = getApiKey();
+    var saved = getSavedMode();
+    if (!Array.from(els.modelSelect.options).some(function(o){return o.value===saved;}) && saved !== 'custom') {
+      var o = document.createElement('option'); o.value = saved; o.textContent = saved; els.modelSelect.insertBefore(o, els.modelSelect.children[1]||null);
+    }
+    els.modelSelect.value = saved; els.customModelInput.value = store.get('gemini_custom_model') || '';
+    els.customModelWrap.classList.toggle('hidden', els.modelSelect.value !== 'custom'); els.scanInfo.textContent = '';
+    els.apiModal.classList.add('open');
+  };
+  els.modelSelect.onchange = function() { els.customModelWrap.classList.toggle('hidden', els.modelSelect.value !== 'custom'); };
+  els.closeApiModal.onclick = function() { els.apiModal.classList.remove('open'); };
+  els.saveApiBtn.onclick = function() {
+    store.set('gemini_api_key', els.apiKeyInput.value.trim()); store.set('gemini_model', els.modelSelect.value);
+    store.set('gemini_custom_model', els.customModelInput.value.trim()); refreshApiButton();
+    els.apiModal.classList.remove('open'); setStatus('API ayarları kaydedildi.', 'success');
+  };
+  refreshApiButton();
+  async function registerFontRecord(rec) { try { var face = new FontFace(rec.id, rec.buffer); await face.load(); document.fonts.add(face); return true; } catch (e) { return false; } }
+  function rebuildFontSelect() {
+    var curVal = styleState.fontFamily;
+    var baseFonts = [{v:"'Roboto', sans-serif",l:"Roboto Black"},{v:"'Montserrat', sans-serif",l:"Montserrat ExtraBold"},{v:"'Inter', sans-serif",l:"Inter Bold"},{v:"Arial, sans-serif",l:"Arial Kalın"}];
+    els.fontFamily.innerHTML = '';
+    customFonts.forEach(function(f){ var o = document.createElement('option'); o.value = "'" + f.id + "', sans-serif"; o.textContent = '⭐ ' + f.label + ' (Özel)'; els.fontFamily.appendChild(o); });
+    baseFonts.forEach(function(f){ var o = document.createElement('option'); o.value = f.v; o.textContent = f.l; els.fontFamily.appendChild(o); });
+    var exists = Array.from(els.fontFamily.options).some(function(o){return o.value===curVal;});
+    els.fontFamily.value = exists ? curVal : baseFonts[0].v;
+    if (!exists) { styleState.fontFamily = baseFonts[0].v; saveStyleState(); }
+    els.customFontsList.innerHTML = '';
+    customFonts.forEach(function(f) {
+      var row = document.createElement('div'); row.className = 'list-row';
+      row.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔤 ' + esc(f.label) + '</span><button type="button" class="btn btn-danger btn-sm">Sil</button>';
+      row.querySelector('button').onclick = async function() { await idbDelete('fonts', f.id).catch(function(){}); customFonts = customFonts.filter(function(x){return x.id!==f.id;}); rebuildFontSelect(); renderPreviewFrame(); };
+      els.customFontsList.appendChild(row);
+    });
+  }
+  async function initSavedFonts() {
+    try { var all = await idbGetAll('fonts'); customFonts = []; for (var i=0;i<all.length;i++) { if (await registerFontRecord(all[i])) customFonts.push({id:all[i].id,label:all[i].label}); } } catch (e) {}
+    rebuildFontSelect();
+  }
+  els.customFontInput.addEventListener('change', async function(e) {
+    var file = e.target.files[0]; if (!file) return;
+    try {
+      var buf = await file.arrayBuffer(), label = file.name.replace(/\.[^/.]+$/,''), id = 'CustomFont_' + Date.now();
+      var rec = { id:id, label:label, buffer:buf };
+      if (!(await registerFontRecord(rec))) throw new Error('Font dosyası geçersiz.');
+      await idbPut('fonts', rec).catch(function(){});
+      customFonts.unshift({id:id,label:label}); styleState.fontFamily = "'" + id + "', sans-serif";
+      saveStyleState(); rebuildFontSelect(); renderPreviewFrame();
+      setStatus('"' + label + '" fontu kalıcı olarak yüklendi.', 'success');
+    } catch (err) { setStatus('Font yüklenemedi: ' + err.message, 'error'); }
+    e.target.value = '';
+  });
+  function loadLogoDataUrl(dataUrl, name) {
+    return new Promise(function(resolve) {
+      if (!dataUrl) { activeLogoImg = null; activeLogoName = ''; els.logoStatus.textContent = 'Logo yüklenmedi. Şeffaf PNG önerilir.'; els.clearLogoBtn.classList.add('hidden'); renderPreviewFrame(); resolve(false); return; }
+      var img = new Image();
+      img.onload = function() { activeLogoImg = img; activeLogoName = name || 'logo.png'; els.logoStatus.textContent = 'Aktif logo: ' + activeLogoName; els.clearLogoBtn.classList.remove('hidden'); renderPreviewFrame(); resolve(true); };
+      img.onerror = function() { resolve(false); }; img.src = dataUrl;
+    });
+  }
+  async function initSavedLogo() { try { var rec = await idbGet('logos', styleState.activeLogoId || 'active_logo'); if (rec && rec.dataUrl) await loadLogoDataUrl(rec.dataUrl, rec.name); } catch (e) {} }
+  els.logoInput.addEventListener('change', function(e) {
+    var file = e.target.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = async function() {
+      var logoId = 'logo_' + Date.now();
+      await idbPut('logos', { id:logoId, name:file.name, dataUrl:reader.result }).catch(function(){});
+      styleState.activeLogoId = logoId; styleState.logoEnabled = true; els.logoToggle.checked = true; saveStyleState();
+      await loadLogoDataUrl(reader.result, file.name); setStatus('Logo (' + file.name + ') kalıcı olarak kaydedildi.', 'success');
+    };
+    reader.readAsDataURL(file); e.target.value = '';
+  });
+  els.clearLogoBtn.onclick = async function() { styleState.activeLogoId = ''; saveStyleState(); await loadLogoDataUrl(null, ''); setStatus('Aktif logo kaldırıldı.', 'info'); };
+  function renderTemplateList() {
+    els.templateList.innerHTML = '';
+    if (!savedTemplates.length) { els.templateList.innerHTML = '<p class="hint">Henüz kayıtlı şablon yok. Tasarım sekmesinde ayarlarını yapıp buradan kaydedebilirsin.</p>'; return; }
+    savedTemplates.forEach(function(tpl, idx) {
+      var row = document.createElement('div'); row.className = 'list-row';
+      row.innerHTML = '<div style="overflow:hidden;"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📌 ' + esc(tpl.name) + '</div><div class="hint">' + esc(tpl.style.aspectRatio) + ' • ' + (tpl.style.bannerEnabled ? 'Başlıklı' : 'Başlıksız') + '</div></div><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="btn btn-accent btn-sm" data-a="apply">Uygula</button><button type="button" class="btn btn-danger btn-sm" data-a="del">Sil</button></div>';
+      row.querySelector('[data-a="apply"]').onclick = async function() {
+        styleState = Object.assign({}, DEFAULT_STYLE, tpl.style); saveStyleState();
+        if (tpl.transMode) { els.transMode.value = tpl.transMode; store.set('studio_trans_mode_v4', tpl.transMode); }
+        if (tpl.chunkStyle) { els.chunkStyle.value = tpl.chunkStyle; store.set('studio_chunk_style_v4', tpl.chunkStyle); }
+        syncStyleUI();
+        if (styleState.activeLogoId) { var rec = await idbGet('logos', styleState.activeLogoId).catch(function(){return null;}); await loadLogoDataUrl(rec?rec.dataUrl:null, rec?rec.name:''); }
+        else await loadLogoDataUrl(null, '');
+        updatePreviewDimensions(); renderPreviewFrame(); setStatus('"' + tpl.name + '" şablonu uygulandı.', 'success');
+      };
+      row.querySelector('[data-a="del"]').onclick = function() { savedTemplates.splice(idx, 1); store.set('studio_templates_v4', JSON.stringify(savedTemplates)); renderTemplateList(); };
+      els.templateList.appendChild(row);
+    });
+  }
+  els.saveTemplateBtn.onclick = function() {
+    var name = els.templateNameInput.value.trim(); if (!name) { setStatus('Şablon için bir isim yaz.', 'error'); return; }
+    var idx = savedTemplates.findIndex(function(t){return t.name.toLowerCase()===name.toLowerCase();});
+    var entry = { name:name, style:Object.assign({}, styleState), transMode:els.transMode.value, chunkStyle:els.chunkStyle.value };
+    if (idx >= 0) savedTemplates[idx] = entry; else savedTemplates.unshift(entry);
+    store.set('studio_templates_v4', JSON.stringify(savedTemplates)); els.templateNameInput.value = ''; renderTemplateList();
+    setStatus('"' + name + '" şablonu kalıcı olarak kaydedildi.', 'success');
+  };
+  function syncStyleUI() {
+    els.fontFamily.value = styleState.fontFamily; els.textColor.value = styleState.textColor; els.bgColor.value = styleState.bgColor;
+    els.bgOpacitySlider.value = styleState.bgOpacity; els.bgOpacityVal.textContent = styleState.bgOpacity;
+    els.fontSizeSlider.value = styleState.fontSizePct; els.fontSizeVal.textContent = Number(styleState.fontSizePct).toFixed(1);
+    els.posYSlider.value = styleState.posYPct; els.posYVal.textContent = styleState.posYPct;
+    els.bgBoxToggle.checked = !!styleState.bgBox; els.strokeToggle.checked = !!styleState.stroke;
+    els.uppercaseToggle.checked = !!styleState.uppercase; els.italicToggle.checked = !!styleState.italic;
+    els.aspectRatio.value = styleState.aspectRatio; els.bgFillMode.value = styleState.bgFillMode;
+    els.videoOffsetY.value = styleState.videoOffsetY; els.videoOffsetYVal.textContent = styleState.videoOffsetY;
+    els.bannerToggle.checked = !!styleState.bannerEnabled; els.bannerFullWidth.checked = !!styleState.bannerFullWidth;
+    els.bannerText.value = styleState.bannerText || ''; els.bannerBgColor.value = styleState.bannerBgColor;
+    els.bannerTextColor.value = styleState.bannerTextColor; els.bannerSizeSlider.value = styleState.bannerSizePct;
+    els.bannerSizeVal.textContent = Number(styleState.bannerSizePct).toFixed(1); els.bannerPosYSlider.value = styleState.bannerPosYPct;
+    els.bannerPosYVal.textContent = styleState.bannerPosYPct; els.logoToggle.checked = !!styleState.logoEnabled;
+    els.logoPos.value = styleState.logoPos; els.logoMarginSlider.value = styleState.logoMarginPct;
+    els.logoMarginVal.textContent = styleState.logoMarginPct; els.logoSizeSlider.value = styleState.logoSizePct;
+    els.logoSizeVal.textContent = styleState.logoSizePct; els.logoOpacitySlider.value = styleState.logoOpacity;
+    els.logoOpacityVal.textContent = styleState.logoOpacity;
+  }
+  function onStyleChange(resize) { saveStyleState(); if (resize) updatePreviewDimensions(); renderPreviewFrame(); }
+  els.presetRow.querySelectorAll('.chip').forEach(function(chip) {
+    chip.onclick = function() {
+      els.presetRow.querySelectorAll('.chip').forEach(function(c){c.classList.remove('selected');}); chip.classList.add('selected');
+      var p = chip.dataset.preset;
+      if (p === 'yellow_black') { styleState.textColor='#facc15'; styleState.bgColor='#000000'; styleState.bgOpacity=95; styleState.bgBox=true; styleState.stroke=false; }
+      else if (p === 'white_black') { styleState.textColor='#ffffff'; styleState.bgColor='#000000'; styleState.bgOpacity=90; styleState.bgBox=true; styleState.stroke=false; }
+      else { styleState.textColor='#ffffff'; styleState.bgBox=false; styleState.stroke=true; }
+      syncStyleUI(); onStyleChange(false);
+    };
+  });
+  els.fontFamily.onchange = function(e){ styleState.fontFamily = e.target.value; onStyleChange(); };
+  els.textColor.oninput = function(e){ styleState.textColor = e.target.value; onStyleChange(); };
+  els.bgColor.oninput = function(e){ styleState.bgColor = e.target.value; onStyleChange(); };
+  els.bgOpacitySlider.oninput = function(e){ styleState.bgOpacity = parseInt(e.target.value,10); els.bgOpacityVal.textContent = styleState.bgOpacity; onStyleChange(); };
+  els.fontSizeSlider.oninput = function(e){ styleState.fontSizePct = parseFloat(e.target.value); els.fontSizeVal.textContent = styleState.fontSizePct.toFixed(1); onStyleChange(); };
+  els.posYSlider.oninput = function(e){ styleState.posYPct = parseInt(e.target.value,10); els.posYVal.textContent = styleState.posYPct; onStyleChange(); };
+  els.bgBoxToggle.onchange = function(e){ styleState.bgBox = e.target.checked; onStyleChange(); };
+  els.strokeToggle.onchange = function(e){ styleState.stroke = e.target.checked; onStyleChange(); };
+  els.uppercaseToggle.onchange = function(e){ styleState.uppercase = e.target.checked; onStyleChange(); };
+  els.italicToggle.onchange = function(e){ styleState.italic = e.target.checked; onStyleChange(); };
+  els.aspectRatio.onchange = function(e){ styleState.aspectRatio = e.target.value; onStyleChange(true); };
+  els.bgFillMode.onchange = function(e){ styleState.bgFillMode = e.target.value; onStyleChange(); };
+  els.videoOffsetY.oninput = function(e){ styleState.videoOffsetY = parseInt(e.target.value,10); els.videoOffsetYVal.textContent = styleState.videoOffsetY; onStyleChange(); };
+  els.bannerToggle.onchange = function(e){ styleState.bannerEnabled = e.target.checked; onStyleChange(); };
+  els.bannerFullWidth.onchange = function(e){ styleState.bannerFullWidth = e.target.checked; onStyleChange(); };
+  els.bannerText.oninput = function(e){ styleState.bannerText = e.target.value; if (e.target.value.trim() && !styleState.bannerEnabled) { styleState.bannerEnabled = true; els.bannerToggle.checked = true; } onStyleChange(); };
+  els.bannerBgColor.oninput = function(e){ styleState.bannerBgColor = e.target.value; onStyleChange(); };
+  els.bannerTextColor.oninput = function(e){ styleState.bannerTextColor = e.target.value; onStyleChange(); };
+  els.bannerSizeSlider.oninput = function(e){ styleState.bannerSizePct = parseFloat(e.target.value); els.bannerSizeVal.textContent = styleState.bannerSizePct.toFixed(1); onStyleChange(); };
+  els.bannerPosYSlider.oninput = function(e){ styleState.bannerPosYPct = parseInt(e.target.value,10); els.bannerPosYVal.textContent = styleState.bannerPosYPct; onStyleChange(); };
+  els.logoToggle.onchange = function(e){ styleState.logoEnabled = e.target.checked; onStyleChange(); };
+  els.logoPos.onchange = function(e){ styleState.logoPos = e.target.value; onStyleChange(); };
+  els.logoMarginSlider.oninput = function(e){ styleState.logoMarginPct = parseInt(e.target.value,10); els.logoMarginVal.textContent = styleState.logoMarginPct; onStyleChange(); };
+  els.logoSizeSlider.oninput = function(e){ styleState.logoSizePct = parseInt(e.target.value,10); els.logoSizeVal.textContent = styleState.logoSizePct; onStyleChange(); };
+  els.logoOpacitySlider.oninput = function(e){ styleState.logoOpacity = parseInt(e.target.value,10); els.logoOpacityVal.textContent = styleState.logoOpacity; onStyleChange(); };
+  function getTargetDimensions(videoEl, maxCap) {
+    maxCap = maxCap || 1280; var ar = styleState.aspectRatio;
+    if (ar === '9:16') return {w:720,h:1280}; if (ar === '4:5') return {w:864,h:1080}; if (ar === '1:1') return {w:1080,h:1080};
+    var vw = videoEl.videoWidth || 720, vh = videoEl.videoHeight || 1280;
+    if (Math.max(vw, vh) > maxCap) { var sc = maxCap / Math.max(vw, vh); vw = Math.round((vw*sc)/2)*2; vh = Math.round((vh*sc)/2)*2; }
+    return {w:vw,h:vh};
+  }
+  function updatePreviewDimensions() { if (!videoUrl) return; var d = getTargetDimensions(els.sourceVideo, 960); els.previewCanvas.width = d.w; els.previewCanvas.height = d.h; }
+  function wrapLines(ctx, text, maxW) {
+    var lines = [], paras = text.split('\n');
+    for (var p=0;p<paras.length;p++) {
+      var words = paras[p].split(/\s+/).filter(Boolean), cur = '';
+      for (var w=0;w<words.length;w++) { var test = cur ? (cur+' '+words[w]) : words[w]; if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = words[w]; } else cur = test; }
+      if (cur) lines.push(cur);
+    }
+    return lines;
+  }
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w/2, h/2);
+    ctx.beginPath(); ctx.moveTo(x+rad,y); ctx.arcTo(x+w,y,x+w,y+h,rad); ctx.arcTo(x+w,y+h,x,y+h,rad); ctx.arcTo(x,y+h,x,y,rad); ctx.arcTo(x,y,x+w,y,rad); ctx.closePath();
+  }
+  function getActiveCue(t) { for (var i=0;i<subtitles.length;i++) { if (t >= subtitles[i].start && t <= subtitles[i].end) return {cue:subtitles[i],index:i}; } return null; }
+  function renderCompositeFrame(ctx, cw, ch, videoEl, curTime) {
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, cw, ch);
+    var vw = videoEl.videoWidth || 720, vh = videoEl.videoHeight || 1280;
+    if (videoEl.readyState >= 2) {
+      var coverScale = Math.max(cw/vw, ch/vh), containScale = Math.min(cw/vw, ch/vh);
+      var needsBg = Math.abs((vw/vh) - (cw/ch)) > 0.02 || styleState.videoOffsetY !== 0;
+      if (needsBg && styleState.bgFillMode === 'blur') {
+        blurCtx.drawImage(videoEl, 0, 0, blurCanvas.width, blurCanvas.height);
+        var bw = vw * coverScale, bh = vh * coverScale;
+        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(blurCanvas, (cw-bw)/2, (ch-bh)/2, bw, bh);
+        ctx.fillStyle = 'rgba(0,0,0,0.44)'; ctx.fillRect(0, 0, cw, ch); ctx.restore();
+      }
+      var sc = styleState.bgFillMode === 'zoom' ? coverScale : containScale;
+      var dw = vw * sc, dh = vh * sc;
+      ctx.drawImage(videoEl, (cw-dw)/2, (ch-dh)/2 + ch*(styleState.videoOffsetY/100), dw, dh);
+    }
+    if (styleState.bannerEnabled && styleState.bannerText && styleState.bannerText.trim()) {
+      var bFs = Math.max(16, Math.round(ch * (styleState.bannerSizePct / 100)));
+      ctx.save(); ctx.font = '900 ' + bFs + 'px ' + styleState.fontFamily; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var bLines = wrapLines(ctx, styleState.bannerText.trim(), cw * 0.88), bLh = bFs * 1.25, bTotH = bLines.length * bLh, padY = bFs * 0.42;
+      var topY = ch * (styleState.bannerPosYPct / 100);
+      ctx.fillStyle = styleState.bannerBgColor;
+      if (styleState.bannerFullWidth) ctx.fillRect(0, topY, cw, bTotH + padY * 2);
+      else {
+        var mw = Math.max.apply(null, bLines.map(function(l){return ctx.measureText(l).width;}));
+        var px = bFs * 0.55; drawRoundedRect(ctx, (cw-mw)/2 - px, topY, mw + px*2, bTotH + padY*2, bFs*0.28); ctx.fill();
+      }
+      ctx.fillStyle = styleState.bannerTextColor;
+      bLines.forEach(function(line, i) { ctx.fillText(line, cw/2, topY + padY + bLh*i + bLh/2); });
+      ctx.restore();
+    }
+    if (styleState.logoEnabled && activeLogoImg && activeLogoImg.naturalWidth > 0) {
+      var lw = cw * (styleState.logoSizePct / 100), lh = lw * (activeLogoImg.naturalHeight / activeLogoImg.naturalWidth);
+      var m = Math.min(cw, ch) * (styleState.logoMarginPct / 100), lx = cw - lw - m, ly = m, pos = styleState.logoPos;
+      if (pos === 'top-left') { lx = m; ly = m; } else if (pos === 'top-center') { lx = (cw-lw)/2; ly = m; }
+      else if (pos === 'bottom-left') { lx = m; ly = ch-lh-m; } else if (pos === 'bottom-right') { lx = cw-lw-m; ly = ch-lh-m; }
+      else if (pos === 'bottom-center') { lx = (cw-lw)/2; ly = ch-lh-m; }
+      ctx.save(); ctx.globalAlpha = styleState.logoOpacity / 100; ctx.drawImage(activeLogoImg, lx, ly, lw, lh); ctx.restore();
+    }
+    var found = getActiveCue(curTime);
+    if (found && found.cue.text.trim()) {
+      var txt = styleState.uppercase ? found.cue.text.toLocaleUpperCase('tr-TR') : found.cue.text;
+      var fs = Math.max(16, Math.round(ch * (styleState.fontSizePct / 100)));
+      ctx.save(); ctx.font = (styleState.italic ? 'italic ' : 'normal ') + '900 ' + fs + 'px ' + styleState.fontFamily;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var lines = wrapLines(ctx, txt, cw * 0.88), sLh = fs * 1.32, sTotH = lines.length * sLh;
+      var startY = ch - ch * (styleState.posYPct / 100) - sTotH + sLh / 2;
+      lines.forEach(function(line, i) {
+        var y = startY + i * sLh;
+        if (styleState.bgBox) {
+          var w = ctx.measureText(line).width, px = fs * 0.36, py = fs * 0.16;
+          ctx.fillStyle = hexToRgba(styleState.bgColor, styleState.bgOpacity);
+          drawRoundedRect(ctx, (cw-w)/2 - px, y - fs*0.56 - py, w + px*2, fs*1.12 + py*2, fs*0.22); ctx.fill();
+        }
+        if (styleState.stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs*0.16); ctx.strokeStyle = '#000000'; ctx.strokeText(line, cw/2, y); }
+        ctx.fillStyle = styleState.textColor; ctx.fillText(line, cw/2, y);
+      });
+      ctx.restore();
+    }
+  }
+  function renderPreviewFrame() {
+    if (!videoUrl) return;
+    var t = els.sourceVideo.currentTime || 0;
+    renderCompositeFrame(previewCtx, els.previewCanvas.width, els.previewCanvas.height, els.sourceVideo, t);
+    var dur = els.sourceVideo.duration || 0; els.seekSlider.max = dur || 100; els.seekSlider.value = t;
+    els.timeLabel.textContent = fmtClock(t) + ' / ' + fmtClock(dur);
+    var found = getActiveCue(t);
+    document.querySelectorAll('.sub-item').forEach(function(el){ el.classList.toggle('active-cue', !!(found && Number(el.dataset.index) === found.index)); });
+  }
+  function startPreviewLoop() {
+    if (previewRaf) cancelAnimationFrame(previewRaf);
+    function tick() { renderPreviewFrame(); if (!els.sourceVideo.paused && !els.sourceVideo.ended) previewRaf = requestAnimationFrame(tick); else els.playPauseBtn.textContent = '▶'; }
+    previewRaf = requestAnimationFrame(tick);
+  }
+  function togglePlay() {
+    if (!videoUrl) return;
+    if (els.sourceVideo.paused || els.sourceVideo.ended) els.sourceVideo.play().then(function(){els.playPauseBtn.textContent='⏸'; startPreviewLoop();}).catch(function(){});
+    else { els.sourceVideo.pause(); els.playPauseBtn.textContent = '▶'; }
+  }
+  els.playPauseBtn.onclick = togglePlay; els.previewCanvas.onclick = togglePlay;
+  els.muteBtn.onclick = function() { els.sourceVideo.muted = !els.sourceVideo.muted; els.muteBtn.textContent = els.sourceVideo.muted ? '🔇' : '🔊'; };
+  els.seekSlider.oninput = function(e) { els.sourceVideo.currentTime = parseFloat(e.target.value) || 0; renderPreviewFrame(); };
+  els.sourceVideo.addEventListener('loadeddata', function() { updatePreviewDimensions(); renderPreviewFrame(); });
+  els.sourceVideo.addEventListener('seeked', renderPreviewFrame);
+  els.sourceVideo.addEventListener('ended', function() { els.playPauseBtn.textContent = '▶'; renderPreviewFrame(); });
+  function handleVideoSelect(file) {
+    if (!file) return; videoFile = file; if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = URL.createObjectURL(file); els.sourceVideo.src = videoUrl; els.sourceVideo.load();
+    els.emptyStage.classList.add('hidden'); els.playerStage.classList.remove('hidden'); els.fileBar.classList.remove('hidden');
+    els.fileNameLabel.textContent = file.name + ' (' + (file.size/(1024*1024)).toFixed(1) + ' MB)';
+    els.generateBtn.disabled = false; updateExportButtons();
+    setStatus('Video yüklendi. "1. Çevir" sekmesinden altyazı oluşturabilirsin.', 'info');
+  }
+  els.videoInput.addEventListener('change', function(e){ handleVideoSelect(e.target.files[0]); });
+  els.videoInputChange.addEventListener('change', function(e){ handleVideoSelect(e.target.files[0]); });
+  async function extractAudioWavBase64(file) {
+    var ab = await file.arrayBuffer(), AudioCtx = window.AudioContext || window.webkitAudioContext, ctx = new AudioCtx();
+    try {
+      var decoded = await ctx.decodeAudioData(ab.slice(0)), rate = decoded.duration <= 180 ? 24000 : 16000;
+      var offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * rate), rate);
+      var src = offline.createBufferSource(); src.buffer = decoded; src.connect(offline.destination); src.start(0);
+      return await blobToBase64(audioBufferToWavBlob(await offline.startRendering()));
+    } finally { await ctx.close().catch(function(){}); }
+  }
+  function audioBufferToWavBlob(buffer) {
+    var samples = buffer.getChannelData(0), dataLen = samples.length * 2, ab = new ArrayBuffer(44 + dataLen), view = new DataView(ab);
+    function w(o, s) { for (var i=0;i<s.length;i++) view.setUint8(o+i, s.charCodeAt(i)); }
+    w(0,'RIFF'); view.setUint32(4,36+dataLen,true); w(8,'WAVE'); w(12,'fmt '); view.setUint32(16,16,true);
+    view.setUint16(20,1,true); view.setUint16(22,1,true); view.setUint32(24,buffer.sampleRate,true);
+    view.setUint32(28,buffer.sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
+    w(36,'data'); view.setUint32(40,dataLen,true);
+    for (var i=0,o=44; i<samples.length; i++,o+=2) { var s = Math.max(-1,Math.min(1,samples[i])); view.setInt16(o, s<0 ? s*0x8000 : s*0x7fff, true); }
+    return new Blob([ab], { type:'audio/wav' });
+  }
+  function blobToBase64(blob) { return new Promise(function(res,rej){ var r=new FileReader(); r.onloadend=function(){res(r.result.split(',')[1]);}; r.onerror=rej; r.readAsDataURL(blob); }); }
+  function extractJson(data) {
+    var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    var out = parts.filter(function(p){return !p.thought && typeof p.text==='string' && p.text.trim();});
+    var raw = (out.length ? out : parts).map(function(p){return p.text||'';}).join('\n').trim();
+    if (!raw) throw new Error('Modelden boş yanıt döndü.');
+    var fence = String.fromCharCode(96, 96, 96);
+    raw = raw.replace(new RegExp('^'+fence+'(?:json)?\\s*','i'),'').replace(new RegExp('\\s*'+fence+'$','i'),'').trim();
+    try { return JSON.parse(raw); } catch (e) {
+      var a = raw.indexOf('['), b = raw.lastIndexOf(']');
+      if (a !== -1 && b > a) return JSON.parse(raw.slice(a, b + 1));
+      throw new Error('Model yanıtı JSON olarak çözümlenemedi.');
+    }
+  }
+  async function callGemini(model, apiKey, prompt, mediaPart) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+    var resp = await fetch(url, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        contents: [{ role:'user', parts:[{ text:prompt }, mediaPart] }],
+        generationConfig: { responseMimeType:'application/json', responseSchema:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ start:{type:'NUMBER'}, end:{type:'NUMBER'}, orig:{type:'STRING'}, text:{type:'STRING'} }, required:['start','end','orig','text'] } } }
+      })
+    });
+    var data = await resp.json().catch(function(){return {};});
+    return { ok:resp.ok, status:resp.status, data:data };
+  }
+  var MODE_INSTRUCTIONS = {
+    exact: 'Birebir röportaj çevirisi yap. Hiçbir detayı, espriyi veya yan cümleyi kırpma; aslına sadık akıcı Türkçe kullan.',
+    social: 'Sosyal medya (Reels/X/TikTok) ritmine uygun, vurucu ve dinamik Türkçe kullan. Cümle veya ürün atlama.',
+    sports: 'Profesyonel spor ve futbol medyası jargonuyla çevir. Futbolcu, kulüp ve maç terimlerini doğru yaz.',
+    casual: 'Günlük samimi Türkçe konuşma diliyle çevir. Argo ve esprileri yumuşatıp sansürleme.'
+  };
+  els.generateBtn.onclick = async function() {
+    var apiKey = getApiKey();
+    if (!apiKey) { els.apiSettingsBtn.click(); setStatus('Önce Gemini API anahtarını gir.', 'error'); return; }
+    if (!videoFile) return;
+    els.generateBtn.disabled = true;
+    try {
+      setStatus('1/4 — Yüksek netlikte ses ayrıştırılıyor...', 'info', 15);
+      var mediaPart = null;
+      try { var wav = await extractAudioWavBase64(videoFile); if (wav.length < 24*1024*1024) mediaPart = { inline_data:{ mime_type:'audio/wav', data:wav } }; } catch (e) {}
+      if (!mediaPart) {
+        if (videoFile.size <= 16*1024*1024) mediaPart = { inline_data:{ mime_type:videoFile.type||'video/mp4', data:await blobToBase64(videoFile) } };
+        else throw new Error('Ses ayrıştırılamadı ve video 16 MB üzerinde.');
+      }
+      var durText = isFinite(els.sourceVideo.duration) ? els.sourceVideo.duration.toFixed(1) : 'bilinmiyor';
+      var chunkRule = els.chunkStyle.value === 'short' ? 'Her blok 3-4 kelime ve 1.0 - 2.0 saniye TEK SATIR olsun. Kısa tutmak için kelime silme; uzun cümleyi art arda böl.'
+        : (els.chunkStyle.value === 'medium' ? 'Her blok 5-8 kelime (2-3 sn) olsun; hiçbir sözü atlama.' : 'Tam cümle bütünlüğüne göre böl.');
+      var glossaryLines = els.glossaryInput.value.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+      var glossarySec = glossaryLines.length ? ('\nKİŞİSEL SÖZLÜK (Konuşmada geçerse MUTLAKA bu yazımla kullan):\n- ' + glossaryLines.join('\n- ') + '\n') : '';
+      var ctxNote = els.contextHint.value.trim() ? ('Ek bağlam: ' + els.contextHint.value.trim()) : '';
+      var prompt = 'Sen üst düzey bir video altyazı çevirmenisin.\nBu ses kaydını 0.0 saniyeden ' + durText + ' saniyeye kadar BAŞTAN SONA, TEK BİR CÜMLEYİ ATLAMADAN dinle.\nKaynak dil: ' + els.sourceLang.value + '.\nÇeviri Stili: ' + (MODE_INSTRUCTIONS[els.transMode.value]||MODE_INSTRUCTIONS.exact) + '\n' + glossarySec + 'KURALLAR:\n1. KESİNLİKLE ÖZETLEME YAPMA! Hızlı konuşulan yerleri kırpma, her ismi, ürünü ve espriyi eksiksiz çıkar.\n2. Önce duyduğun orijinal konuşmayı "orig" alanına, ardından Türkçe çevirisini "text" alanına yaz.\n3. Emin olmadığın markaları ASLA başka ünlü markayla değiştirme ya da uydurma.\n4. Zamanlama (start, end): Saniye cinsinden ondalıklı sayı olsun, konuşmayla birebir senkronize olsun, start < end.\n5. ' + chunkRule + '\n6. ' + ctxNote + '\nSADECE JSON dizisi döndür: [{"start":0.0,"end":1.5,"orig":"...","text":"..."}]';
+      var mode = getSavedMode(), queue = [];
+      if (mode === 'auto_best') {
+        setStatus('2/4 — Anahtarına açık en güçlü Gemini modeli seçiliyor...', 'info', 30);
+        queue = Array.from(new Set((await fetchRankedModels(apiKey).catch(function(){return [];})).concat(STATIC_PRIORITY)));
+      } else {
+        var chosen = mode === 'custom' ? (store.get('gemini_custom_model')||'').trim().replace(/^models\//,'') : mode;
+        queue = Array.from(new Set([chosen].concat(await fetchRankedModels(apiKey).catch(function(){return [];}), STATIC_PRIORITY).filter(Boolean)));
+      }
+      var finalData = null, usedModel = '', lastErr = '', limit = Math.min(queue.length, 6);
+      for (var i=0; i<limit; i++) {
+        var m = queue[i]; setStatus('3/4 — ' + m + ' konuşmayı dinliyor ve çeviriyor...', 'info', 45 + i*7);
+        var res = await callGemini(m, apiKey, prompt, mediaPart);
+        if (res.ok) { finalData = res.data; usedModel = m; break; }
+        lastErr = (res.data && res.data.error && res.data.error.message) || ('HTTP ' + res.status);
+        if (/api key not valid|invalid.*api.*key|api_key_invalid/i.test(lastErr)) throw new Error('API Anahtarı geçersiz: ' + lastErr);
+      }
+      if (!finalData) throw new Error('Uygun model yanıt vermedi. Son hata: ' + lastErr);
+      setStatus('4/4 — Altyazılar videoya yerleştiriliyor...', 'info', 92);
+      var parsed = extractJson(finalData);
+      if (!Array.isArray(parsed)) throw new Error('Beklenmeyen JSON formatı.');
+      subtitles = parsed.filter(function(x){return x && typeof x.text==='string' && x.text.trim();}).map(function(x){
+        var s = Math.max(0, Number(x.start)||0), e = Math.max(s+0.25, Number(x.end)||s+1.5);
+        return { start:round2(s), end:round2(e), orig:typeof x.orig==='string'?x.orig.trim():'', text:x.text.trim() };
+      }).sort(function(a,b){return a.start-b.start;});
+      for (var k=0; k<subtitles.length-1; k++) { if (subtitles[k].end > subtitles[k+1].start) subtitles[k].end = round2(Math.max(subtitles[k].start+0.2, subtitles[k+1].start-0.02)); }
+      renderSubList(); renderPreviewFrame(); updateExportButtons();
+      els.activeModelBadge.textContent = usedModel + ' (Aktif)';
+      setStatus('Tamamlandı! (' + usedModel + ') — ' + subtitles.length + ' satır çıkarıldı.', 'success', 100);
+      setTimeout(function(){els.progressWrap.classList.add('hidden');}, 1200);
+      switchTab('edit');
+    } catch (err) { setStatus(err.message || 'Bir hata oluştu.', 'error'); }
+    finally { els.generateBtn.disabled = !videoFile; }
+  };
+  function renderSubList() {
+    els.subCount.textContent = subtitles.length;
+    if (!subtitles.length) { els.subList.innerHTML = '<p class="hint" style="text-align:center;padding:18px 0;">Henüz altyazı yok.</p>'; return; }
+    els.subList.innerHTML = '';
+    subtitles.forEach(function(cue, idx) {
+      var div = document.createElement('div'); div.className = 'sub-item'; div.dataset.index = idx;
+      var origHtml = cue.orig ? ('<div class="sub-orig">Orijinal: ' + esc(cue.orig) + '</div>') : '';
+      div.innerHTML = '<div class="sub-times"><button type="button" class="btn btn-secondary btn-sm" data-a="jump">▶</button><input type="number" step="0.1" min="0" class="time-input" data-f="start" value="'+cue.start+'" /><span style="color:var(--muted);font-size:11px;">→</span><input type="number" step="0.1" min="0" class="time-input" data-f="end" value="'+cue.end+'" /><button type="button" class="btn btn-secondary btn-sm" data-a="split">✂ Böl</button><button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" data-a="del">Sil</button></div>' + origHtml + '<textarea class="sub-text-input" data-f="text">' + esc(cue.text) + '</textarea>';
+      div.querySelector('[data-a="jump"]').onclick = function() { els.sourceVideo.currentTime = cue.start; els.sourceVideo.play().then(function(){els.playPauseBtn.textContent='⏸'; startPreviewLoop();}).catch(function(){renderPreviewFrame();}); };
+      div.querySelector('[data-a="split"]').onclick = function() {
+        var words = cue.text.trim().split(/\s+/), mid = round2((cue.start+cue.end)/2), half = Math.max(1, Math.ceil(words.length/2));
+        var p1 = words.slice(0,half).join(' '), p2 = words.slice(half).join(' ') || p1;
+        subtitles.splice(idx, 1, {start:cue.start,end:mid,orig:cue.orig,text:p1}, {start:mid,end:cue.end,orig:'',text:p2});
+        renderSubList(); renderPreviewFrame();
+      };
+      div.querySelector('[data-a="del"]').onclick = function() { subtitles.splice(idx,1); renderSubList(); renderPreviewFrame(); updateExportButtons(); };
+      div.querySelector('[data-f="start"]').onchange = function(e) { subtitles[idx].start = Math.max(0, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
+      div.querySelector('[data-f="end"]').onchange = function(e) { subtitles[idx].end = Math.max(subtitles[idx].start+0.1, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
+      div.querySelector('[data-f="text"]').oninput = function(e) { subtitles[idx].text = e.target.value; renderPreviewFrame(); };
+      els.subList.appendChild(div);
+    });
+  }
+  els.addCueBtn.onclick = function() { var cur = round2(els.sourceVideo.currentTime||0); subtitles.push({start:cur,end:round2(cur+2),orig:'',text:'Yeni altyazı'}); subtitles.sort(function(a,b){return a.start-b.start;}); renderSubList(); renderPreviewFrame(); updateExportButtons(); };
+  function shiftAll(d) { if (!subtitles.length) return; subtitles = subtitles.map(function(c){return Object.assign({},c,{start:Math.max(0,round2(c.start+d)),end:Math.max(0.2,round2(c.end+d))});}); renderSubList(); renderPreviewFrame(); setStatus('Tüm altyazılar '+(d>0?'+':'')+d+'s kaydırıldı.','info'); }
+  els.shiftMinusBtn.onclick = function(){shiftAll(-0.2);}; els.shiftPlusBtn.onclick = function(){shiftAll(0.2);};
+  function updateExportButtons() { els.downloadSrtBtn.disabled = subtitles.length === 0; els.exportVideoBtn.disabled = !videoFile || isExporting; }
+  function formatSrtTime(sec) { var ms = Math.round((sec%1)*1000), tot = Math.floor(sec); function p(n,l){return String(n).padStart(l||2,'0');} return p(Math.floor(tot/3600))+':'+p(Math.floor(tot/60)%60)+':'+p(tot%60)+','+p(ms,3); }
+  function triggerDownload(blob, fn) { var a=document.createElement('a'), u=URL.createObjectURL(blob); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); setTimeout(function(){document.body.removeChild(a); URL.revokeObjectURL(u);},1000); }
+  els.downloadSrtBtn.onclick = function() {
+    var srt = subtitles.map(function(c,i){return (i+1)+'\n'+formatSrtTime(c.start)+' --> '+formatSrtTime(c.end)+'\n'+(styleState.uppercase?c.text.toLocaleUpperCase('tr-TR'):c.text)+'\n';}).join('\n');
+    triggerDownload(new Blob([srt],{type:'text/plain;charset=utf-8'}), (videoFile?videoFile.name:'altyazi').replace(/\.[^/.]+$/,'')+'_tr.srt');
+    setStatus('.SRT dosyası indirildi.','success');
+  };
+  function pickMime() {
+    var list = [{mime:'video/mp4;codecs=avc1.42E01E,mp4a.40.2',ext:'mp4'},{mime:'video/mp4',ext:'mp4'},{mime:'video/webm;codecs=vp9,opus',ext:'webm'},{mime:'video/webm;codecs=vp8,opus',ext:'webm'},{mime:'video/webm',ext:'webm'}];
+    for (var i=0;i<list.length;i++) if (typeof MediaRecorder!=='undefined' && MediaRecorder.isTypeSupported(list[i].mime)) return list[i];
+    return {mime:'',ext:'webm'};
+  }
+  els.exportVideoBtn.onclick = async function() {
+    if (!videoUrl || isExporting) return;
+    if (typeof MediaRecorder === 'undefined') { setStatus('Bu tarayıcı video kaydını desteklemiyor.','error'); return; }
+    isExporting = true; abortExport = false; els.sourceVideo.pause(); els.playPauseBtn.textContent = '▶';
+    els.exportVideoBtn.disabled = true; els.cancelExportBtn.classList.remove('hidden');
+    var wakeLock = null, audioCtx = null;
+    if ('wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    var rv = document.createElement('video'); rv.src = videoUrl; rv.playsInline = true; rv.crossOrigin = 'anonymous';
+    try {
+      setStatus('Render hazırlanıyor...','info',2); await document.fonts.ready;
+      await new Promise(function(res,rej){ rv.onloadedmetadata=res; rv.onerror=function(){rej(new Error('Video yüklenemedi.'));}; });
+      var dim = getTargetDimensions(rv, 1280), canvas = document.createElement('canvas'); canvas.width = dim.w; canvas.height = dim.h;
+      var ctx = canvas.getContext('2d'), AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx(); var src = audioCtx.createMediaElementSource(rv), dest = audioCtx.createMediaStreamDestination();
+      src.connect(dest); var silent = audioCtx.createGain(); silent.gain.value = 0.0001; src.connect(silent); silent.connect(audioCtx.destination);
+      var chosen = pickMime(), opts = { videoBitsPerSecond:5000000, audioBitsPerSecond:128000 }; if (chosen.mime) opts.mimeType = chosen.mime;
+      var rec = new MediaRecorder(new MediaStream(canvas.captureStream(30).getVideoTracks().concat(dest.stream.getAudioTracks())), opts);
+      var chunks = []; rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      var done = new Promise(function(res){ rec.onstop = res; });
+      rec.start(250); rv.currentTime = 0; await audioCtx.resume(); await rv.play();
+      var dur = rv.duration || 1;
+      await new Promise(function(res){
+        function loop() {
+          if (abortExport || rv.ended) { res(); return; }
+          renderCompositeFrame(ctx, dim.w, dim.h, rv, rv.currentTime);
+          var pct = Math.min(99, Math.round((rv.currentTime/dur)*100));
+          setStatus('Video işleniyor... %'+pct+' ('+rv.currentTime.toFixed(1)+'s / '+dur.toFixed(1)+'s)','info',pct);
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+      rv.pause(); if (rec.state !== 'inactive') rec.stop(); await done;
+      if (abortExport) setStatus('Render iptal edildi.','info');
+      else {
+        triggerDownload(new Blob(chunks,{type:chosen.mime||'video/webm'}), (videoFile?videoFile.name:'video').replace(/\.[^/.]+$/,'')+'_studyo.'+chosen.ext);
+        setStatus('Başarılı! Video (.'+chosen.ext+') indirildi.','success',100);
+      }
+    } catch (err) { setStatus('Render hatası: '+(err.message||err),'error'); }
+    finally { isExporting = false; els.cancelExportBtn.classList.add('hidden'); updateExportButtons(); if (audioCtx) audioCtx.close().catch(function(){}); if (wakeLock) wakeLock.release().catch(function(){}); rv.src = ''; }
+  };
+  els.cancelExportBtn.onclick = function() { abortExport = true; };
+  (async function() { await initSavedFonts(); syncStyleUI(); await initSavedLogo(); renderTemplateList(); })();
+})();
+</script>
+</body>
+</html>
