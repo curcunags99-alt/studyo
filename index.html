@@ -48,8 +48,8 @@
     .btn-secondary { background:var(--surface-2); border:1px solid var(--border); color:var(--text); }
     .btn-danger { background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; }
     .btn-sm { padding:6px 9px; font-size:12px; border-radius:8px; width:auto; }
-    .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; background:var(--surface); padding:4px; border-radius:12px; border:1px solid var(--border); }
-    .tab-btn { background:transparent; border:none; color:var(--muted); padding:8px 2px; border-radius:9px; font-size:11px; line-height:1.2; font-weight:700; cursor:pointer; }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; background:var(--surface); padding:4px; border-radius:12px; border:1px solid var(--border); }
+    .tab-btn { background:transparent; border:none; color:var(--muted); padding:9px 4px; border-radius:9px; font-size:12px; font-weight:700; cursor:pointer; }
     .tab-btn.active { background:var(--primary); color:#fff; }
     .tab-panel { display:none; flex-direction:column; gap:12px; }
     .tab-panel.active { display:flex; }
@@ -93,7 +93,6 @@
 </head>
 <body>
 <video id="sourceVideo" playsinline preload="auto"></video>
-<audio id="dubAudio" preload="auto"></audio>
 <header>
   <div class="brand"><div class="brand-dot">CC</div><span>AI Altyazı Stüdyosu</span></div>
   <div style="display:flex;gap:6px;align-items:center;"><button id="installAppBtn" type="button" class="icon-btn hidden">📲 Yükle</button><button id="apiSettingsBtn" type="button" class="icon-btn warn">🔑 API Gir</button></div>
@@ -127,9 +126,8 @@
   <div class="tabs">
     <button type="button" class="tab-btn active" data-tab="translate">1. Çevir</button>
     <button type="button" class="tab-btn" data-tab="edit">2. Düzenle</button>
-    <button type="button" class="tab-btn" data-tab="dub">3. Dublaj</button>
-    <button type="button" class="tab-btn" data-tab="design">4. Tasarım</button>
-    <button type="button" class="tab-btn" data-tab="export">5. İndir</button>
+    <button type="button" class="tab-btn" data-tab="design">3. Tasarım</button>
+    <button type="button" class="tab-btn" data-tab="export">4. Şablon & İndir</button>
   </div>
   <section id="tab-translate" class="tab-panel active">
     <div class="card">
@@ -188,59 +186,6 @@
       </div>
       <p class="hint">✂ Böl: Metinde istediğin yere dokunup basarsan tam oradan böler; dokunmazsan Türkçeye göre en doğru yerden kendisi böler.</p>
       <div id="subList" class="sub-list"><p class="hint" style="text-align:center;padding:18px 0;">Henüz altyazı yok. "1. Çevir" sekmesinden oluştur.</p></div>
-    </div>
-  </section>
-  <section id="tab-dub" class="tab-panel">
-    <div class="card">
-      <div class="card-title">
-        <span>🎙️ Türkçe Dublaj (Gemini AI)</span>
-        <span id="dubStatusBadge" class="badge" style="background:rgba(148,163,184,0.16);color:#cbd5e1;">Hazır değil</span>
-      </div>
-      <label class="field">Çıktı Modu (Kalıcı)
-        <select id="outputMode">
-          <option value="sub_only" selected>Sadece Altyazı (Dublaj Kapalı)</option>
-          <option value="dub_and_sub">Dublaj + Altyazı Birlikte</option>
-          <option value="dub_only">Sadece Dublaj (Altyazısız)</option>
-        </select>
-      </label>
-      <div class="grid-2">
-        <label class="field">Ses Seçimi
-          <select id="dubVoice">
-            <option value="Charon" selected>Erkek — Tok (Spor & Haber)</option>
-            <option value="Puck">Erkek — Dinamik (Sosyal Medya)</option>
-            <option value="Fenrir">Erkek — Güçlü & Heyecanlı</option>
-            <option value="Orus">Erkek — Ciddi & Oturaklı</option>
-            <option value="Aoede">Kadın — Doğal & Akıcı</option>
-            <option value="Kore">Kadın — Net & Sunucu</option>
-            <option value="Leda">Kadın — Genç & Samimi</option>
-            <option value="Zephyr">Kadın — Enerjik & Canlı</option>
-          </select>
-        </label>
-        <label class="field">Dublaj Hızı
-          <select id="dubTone">
-            <option value="auto" selected>Otomatik (Doğal, maks 1.12x)</option>
-            <option value="fixed">Sabit Doğal Hız (1.0x)</option>
-            <option value="brisk">Seri Sosyal Medya (1.08x)</option>
-            <option value="slow">Ağır & Vurgulu (0.95x)</option>
-          </select>
-        </label>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button id="testVoiceBtn" type="button" class="btn btn-secondary btn-sm" style="flex:1;">🔊 Seçili Sesi Dene</button>
-        <button id="clearDubBtn" type="button" class="btn btn-danger btn-sm hidden">🗑️ Dublajı Sil</button>
-      </div>
-      <div class="grid-2">
-        <label class="field">Orijinal Video Sesi: <span id="origVolVal">15</span>%
-          <input id="origVolSlider" type="range" min="0" max="100" step="5" value="15" />
-        </label>
-        <label class="field">Dublaj Sesi: <span id="dubVolVal">100</span>%
-          <input id="dubVolSlider" type="range" min="20" max="100" step="5" value="100" />
-        </label>
-      </div>
-      <button id="generateDubBtn" type="button" class="btn btn-accent" disabled>🎙️ Altyazılardan Türkçe Dublaj Oluştur</button>
-      <button id="cancelDubBtn" type="button" class="btn btn-danger hidden">✖ Dublaj Oluşturmayı İptal Et</button>
-      <button id="downloadDubWavBtn" type="button" class="btn btn-secondary" disabled>🎵 Sadece Dublaj Sesini İndir (.wav)</button>
-      <p class="hint">Mevcut Gemini API anahtarınla çalışır (ek ücretli servis yok). Her satır kendi saniyesine otomatik oturtulur; tek bir satırı düzeltirsen <strong>2. Düzenle</strong> sekmesinden 🎙️ ile sadece o satırı yenileyebilirsin.</p>
     </div>
   </section>
   <section id="tab-design" class="tab-panel">
@@ -361,7 +306,7 @@
       <button id="exportVideoBtn" type="button" class="btn btn-accent" disabled>🎥 Altyazılı Videoyu Oluştur ve İndir</button>
       <button id="cancelExportBtn" type="button" class="btn btn-danger hidden">✖ Render İşlemini İptal Et</button>
       <button id="downloadSrtBtn" type="button" class="btn btn-secondary" disabled>📄 Sadece .SRT Altyazı Dosyasını İndir</button>
-      <p class="hint">Önizlemede gördüğün kadraj, üst başlık, logo, altyazı ve (aktifse) Türkçe dublaj videoya kalıcı olarak işlenir. İşlem bitene kadar ekrandan ayrılma.</p>
+      <p class="hint">Önizlemede gördüğün kadraj, üst başlık, logo ve sarı-siyah altyazı videoya kalıcı olarak işlenir. İşlem bitene kadar ekrandan ayrılma.</p>
     </div>
   </section>
 </main>
@@ -422,8 +367,7 @@
     posYPct:12, bgBox:true, stroke:false, uppercase:false, italic:false, aspectRatio:"original", bgFillMode:"blur",
     videoOffsetY:0, bannerEnabled:false, bannerFullWidth:true, bannerText:"", bannerBgColor:"#000000",
     bannerTextColor:"#facc15", bannerSizePct:4.2, bannerPosYPct:4, logoEnabled:true, logoPos:"top-right",
-    logoSizePct:18, logoOpacity:90, logoMarginPct:4, activeLogoId:"active_logo",
-    outputMode:"sub_only", dubVoice:"Charon", dubTone:"auto", origVol:15, dubVol:100
+    logoSizePct:18, logoOpacity:90, logoMarginPct:4, activeLogoId:"active_logo"
   };
   var styleState = Object.assign({}, DEFAULT_STYLE);
   try { var savedSt = JSON.parse(store.get('studio_style_v4') || 'null'); if (savedSt && typeof savedSt === 'object') styleState = Object.assign({}, DEFAULT_STYLE, savedSt); } catch (e) {}
@@ -434,14 +378,13 @@
   }
   var STATIC_PRIORITY = ['gemini-4-neon','gemini-3.6-flash','gemini-helium','gemini-3.5-pro','gemini-3.5-flash','gemini-3.0-pro','gemini-3.0-flash','gemini-2.5-pro','gemini-3.5-flash-lite'];
   var videoFile = null, videoUrl = null, subtitles = [], isExporting = false, abortExport = false, previewRaf = null;
-  var isDubbing = false, abortDub = false, masterDubBuffer = null, masterDubBlob = null, masterDubUrl = null, cachedTtsModel = null, voiceSampleAudio = null;
   var activeLogoImg = null, activeLogoName = '', customFonts = [], savedTemplates = [];
   try { savedTemplates = JSON.parse(store.get('studio_templates_v4') || '[]'); } catch (e) { savedTemplates = []; }
   var blurCanvas = document.createElement('canvas'); blurCanvas.width = 48; blurCanvas.height = 48;
   var blurCtx = blurCanvas.getContext('2d');
   function $(id) { return document.getElementById(id); }
   var els = {
-    sourceVideo:$('sourceVideo'), dubAudio:$('dubAudio'), videoInput:$('videoInput'), videoInputChange:$('videoInputChange'),
+    sourceVideo:$('sourceVideo'), videoInput:$('videoInput'), videoInputChange:$('videoInputChange'),
     emptyStage:$('emptyStage'), playerStage:$('playerStage'), previewCanvas:$('previewCanvas'),
     playPauseBtn:$('playPauseBtn'), seekSlider:$('seekSlider'), timeLabel:$('timeLabel'), muteBtn:$('muteBtn'),
     fileBar:$('fileBar'), fileNameLabel:$('fileNameLabel'), statusBox:$('statusBox'), statusText:$('statusText'),
@@ -466,11 +409,7 @@
     cancelExportBtn:$('cancelExportBtn'), downloadSrtBtn:$('downloadSrtBtn'), apiSettingsBtn:$('apiSettingsBtn'),
     apiModal:$('apiModal'), apiKeyInput:$('apiKeyInput'), modelSelect:$('modelSelect'),
     customModelWrap:$('customModelWrap'), customModelInput:$('customModelInput'), scanModelsBtn:$('scanModelsBtn'),
-    scanInfo:$('scanInfo'), closeApiModal:$('closeApiModal'), saveApiBtn:$('saveApiBtn'),
-    dubStatusBadge:$('dubStatusBadge'), outputMode:$('outputMode'), dubVoice:$('dubVoice'), dubTone:$('dubTone'),
-    testVoiceBtn:$('testVoiceBtn'), clearDubBtn:$('clearDubBtn'), origVolSlider:$('origVolSlider'), origVolVal:$('origVolVal'),
-    dubVolSlider:$('dubVolSlider'), dubVolVal:$('dubVolVal'), generateDubBtn:$('generateDubBtn'),
-    cancelDubBtn:$('cancelDubBtn'), downloadDubWavBtn:$('downloadDubWavBtn')
+    scanInfo:$('scanInfo'), closeApiModal:$('closeApiModal'), saveApiBtn:$('saveApiBtn')
   };
   var previewCtx = els.previewCanvas.getContext('2d');
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -674,12 +613,6 @@
     els.logoMarginVal.textContent = styleState.logoMarginPct; els.logoSizeSlider.value = styleState.logoSizePct;
     els.logoSizeVal.textContent = styleState.logoSizePct; els.logoOpacitySlider.value = styleState.logoOpacity;
     els.logoOpacityVal.textContent = styleState.logoOpacity;
-    els.outputMode.value = styleState.outputMode || 'sub_only';
-    els.dubVoice.value = styleState.dubVoice || 'Charon';
-    var validTones = {auto:1,fixed:1,brisk:1,slow:1}; els.dubTone.value = validTones[styleState.dubTone] ? styleState.dubTone : 'auto';
-    els.origVolSlider.value = styleState.origVol; els.origVolVal.textContent = styleState.origVol;
-    els.dubVolSlider.value = styleState.dubVol; els.dubVolVal.textContent = styleState.dubVol;
-    syncPreviewAudioState();
   }
   function onStyleChange(resize) { saveStyleState(); if (resize) updatePreviewDimensions(); renderPreviewFrame(); }
   els.presetRow.querySelectorAll('.chip').forEach(function(chip) {
@@ -717,17 +650,6 @@
   els.logoMarginSlider.oninput = function(e){ styleState.logoMarginPct = parseInt(e.target.value,10); els.logoMarginVal.textContent = styleState.logoMarginPct; onStyleChange(); };
   els.logoSizeSlider.oninput = function(e){ styleState.logoSizePct = parseInt(e.target.value,10); els.logoSizeVal.textContent = styleState.logoSizePct; onStyleChange(); };
   els.logoOpacitySlider.oninput = function(e){ styleState.logoOpacity = parseInt(e.target.value,10); els.logoOpacityVal.textContent = styleState.logoOpacity; onStyleChange(); };
-  els.outputMode.onchange = function(e){
-    styleState.outputMode = e.target.value;
-    saveStyleState();
-    syncPreviewAudioState();
-    renderPreviewFrame();
-    updateDubUI();
-  };
-  els.dubVoice.onchange = function(e){ styleState.dubVoice = e.target.value; saveStyleState(); };
-  els.dubTone.onchange = function(e){ styleState.dubTone = e.target.value; saveStyleState(); if (masterDubBuffer) rebuildMasterDubTrack().catch(function(){}); };
-  els.origVolSlider.oninput = function(e){ styleState.origVol = parseInt(e.target.value,10); els.origVolVal.textContent = styleState.origVol; saveStyleState(); syncPreviewAudioState(); };
-  els.dubVolSlider.oninput = function(e){ styleState.dubVol = parseInt(e.target.value,10); els.dubVolVal.textContent = styleState.dubVol; saveStyleState(); syncPreviewAudioState(); };
   function getTargetDimensions(videoEl, maxCap) {
     maxCap = maxCap || 1280; var ar = styleState.aspectRatio;
     if (ar === '9:16') return {w:720,h:1280}; if (ar === '4:5') return {w:864,h:1080}; if (ar === '1:1') return {w:1080,h:1080};
@@ -790,7 +712,7 @@
       ctx.save(); ctx.globalAlpha = styleState.logoOpacity / 100; ctx.drawImage(activeLogoImg, lx, ly, lw, lh); ctx.restore();
     }
     var found = getActiveCue(curTime);
-    if (styleState.outputMode !== 'dub_only' && found && found.cue.text.trim()) {
+    if (found && found.cue.text.trim()) {
       var txt = styleState.uppercase ? found.cue.text.toLocaleUpperCase('tr-TR') : found.cue.text;
       var fs = Math.max(16, Math.round(ch * (styleState.fontSizePct / 100)));
       ctx.save(); ctx.font = (styleState.italic ? 'italic ' : 'normal ') + '900 ' + fs + 'px ' + styleState.fontFamily;
@@ -819,97 +741,28 @@
     var found = getActiveCue(t);
     document.querySelectorAll('.sub-item').forEach(function(el){ el.classList.toggle('active-cue', !!(found && Number(el.dataset.index) === found.index)); });
   }
-  function isDubActive() {
-    return !!(masterDubBuffer && (styleState.outputMode === 'dub_and_sub' || styleState.outputMode === 'dub_only'));
-  }
-  function syncPreviewAudioState() {
-    var active = isDubActive();
-    var muted = !!els.sourceVideo.muted;
-    els.sourceVideo.volume = active ? (Math.max(0, Math.min(100, styleState.origVol)) / 100) : 1.0;
-    els.dubAudio.volume = Math.max(0, Math.min(100, styleState.dubVol)) / 100;
-    els.dubAudio.muted = muted || !active;
-    if (!active && !els.dubAudio.paused) els.dubAudio.pause();
-    if (active && !els.sourceVideo.paused && !els.sourceVideo.ended && els.dubAudio.paused && masterDubUrl) {
-      try { els.dubAudio.currentTime = els.sourceVideo.currentTime || 0; } catch (e) {}
-      els.dubAudio.play().catch(function(){});
-    }
-  }
-  function playPreviewFrom(t) {
-    if (!videoUrl) return;
-    if (typeof t === 'number') els.sourceVideo.currentTime = t;
-    syncPreviewAudioState();
-    els.sourceVideo.play().then(function(){
-      els.playPauseBtn.textContent = '⏸';
-      if (isDubActive() && masterDubUrl) {
-        try { els.dubAudio.currentTime = els.sourceVideo.currentTime || 0; } catch (e) {}
-        els.dubAudio.play().catch(function(){});
-      }
-      startPreviewLoop();
-    }).catch(function(){ renderPreviewFrame(); });
-  }
-  function pausePreview() {
-    els.sourceVideo.pause();
-    if (!els.dubAudio.paused) els.dubAudio.pause();
-    els.playPauseBtn.textContent = '▶';
-  }
   function startPreviewLoop() {
     if (previewRaf) cancelAnimationFrame(previewRaf);
-    function tick() {
-      renderPreviewFrame();
-      if (!els.sourceVideo.paused && !els.sourceVideo.ended) {
-        if (isDubActive() && masterDubUrl && !els.dubAudio.paused && Math.abs(els.dubAudio.currentTime - els.sourceVideo.currentTime) > 0.22) {
-          try { els.dubAudio.currentTime = els.sourceVideo.currentTime; } catch (e) {}
-        }
-        previewRaf = requestAnimationFrame(tick);
-      } else {
-        if (!els.dubAudio.paused) els.dubAudio.pause();
-        els.playPauseBtn.textContent = '▶';
-      }
-    }
+    function tick() { renderPreviewFrame(); if (!els.sourceVideo.paused && !els.sourceVideo.ended) previewRaf = requestAnimationFrame(tick); else els.playPauseBtn.textContent = '▶'; }
     previewRaf = requestAnimationFrame(tick);
   }
   function togglePlay() {
     if (!videoUrl) return;
-    if (els.sourceVideo.paused || els.sourceVideo.ended) playPreviewFrom();
-    else pausePreview();
+    if (els.sourceVideo.paused || els.sourceVideo.ended) els.sourceVideo.play().then(function(){els.playPauseBtn.textContent='⏸'; startPreviewLoop();}).catch(function(){});
+    else { els.sourceVideo.pause(); els.playPauseBtn.textContent = '▶'; }
   }
   els.playPauseBtn.onclick = togglePlay; els.previewCanvas.onclick = togglePlay;
-  els.muteBtn.onclick = function() {
-    els.sourceVideo.muted = !els.sourceVideo.muted;
-    els.muteBtn.textContent = els.sourceVideo.muted ? '🔇' : '🔊';
-    syncPreviewAudioState();
-  };
-  els.seekSlider.oninput = function(e) {
-    var t = parseFloat(e.target.value) || 0;
-    els.sourceVideo.currentTime = t;
-    if (masterDubUrl) { try { els.dubAudio.currentTime = t; } catch (err) {} }
-    renderPreviewFrame();
-  };
-  els.sourceVideo.addEventListener('loadeddata', function() { updatePreviewDimensions(); syncPreviewAudioState(); renderPreviewFrame(); });
-  els.sourceVideo.addEventListener('seeked', function() {
-    if (masterDubUrl && Math.abs(els.dubAudio.currentTime - els.sourceVideo.currentTime) > 0.15) {
-      try { els.dubAudio.currentTime = els.sourceVideo.currentTime; } catch (e) {}
-    }
-    renderPreviewFrame();
-  });
-  els.sourceVideo.addEventListener('ended', function() { pausePreview(); renderPreviewFrame(); });
-  function clearMasterDub(clearCueCache) {
-    if (!els.dubAudio.paused) els.dubAudio.pause();
-    els.dubAudio.removeAttribute('src'); els.dubAudio.load();
-    if (masterDubUrl) { URL.revokeObjectURL(masterDubUrl); masterDubUrl = null; }
-    masterDubBuffer = null; masterDubBlob = null;
-    if (clearCueCache) { for (var i=0; i<subtitles.length; i++) delete subtitles[i]._dub; }
-    syncPreviewAudioState(); updateDubUI(); updateExportButtons();
-  }
+  els.muteBtn.onclick = function() { els.sourceVideo.muted = !els.sourceVideo.muted; els.muteBtn.textContent = els.sourceVideo.muted ? '🔇' : '🔊'; };
+  els.seekSlider.oninput = function(e) { els.sourceVideo.currentTime = parseFloat(e.target.value) || 0; renderPreviewFrame(); };
+  els.sourceVideo.addEventListener('loadeddata', function() { updatePreviewDimensions(); renderPreviewFrame(); });
+  els.sourceVideo.addEventListener('seeked', renderPreviewFrame);
+  els.sourceVideo.addEventListener('ended', function() { els.playPauseBtn.textContent = '▶'; renderPreviewFrame(); });
   function handleVideoSelect(file) {
-    if (!file) return;
-    pausePreview();
-    videoFile = file; if (videoUrl) URL.revokeObjectURL(videoUrl);
+    if (!file) return; videoFile = file; if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = URL.createObjectURL(file); els.sourceVideo.src = videoUrl; els.sourceVideo.load();
-    subtitles = []; clearMasterDub(true); renderSubList();
     els.emptyStage.classList.add('hidden'); els.playerStage.classList.remove('hidden'); els.fileBar.classList.remove('hidden');
     els.fileNameLabel.textContent = file.name + ' (' + (file.size/(1024*1024)).toFixed(1) + ' MB)';
-    els.generateBtn.disabled = false; updateExportButtons(); updateDubUI();
+    els.generateBtn.disabled = false; updateExportButtons();
     setStatus('Video yüklendi. "1. Çevir" sekmesinden altyazı oluşturabilirsin.', 'info');
   }
   els.videoInput.addEventListener('change', function(e){ handleVideoSelect(e.target.files[0]); });
@@ -1010,8 +863,7 @@
         return { start:round2(s), end:round2(e), orig:typeof x.orig==='string'?x.orig.trim():'', text:x.text.trim() };
       }).sort(function(a,b){return a.start-b.start;});
       subtitles = autoOptimizeSubtitles(subtitles, els.chunkStyle.value);
-      clearMasterDub(true);
-      renderSubList(); renderPreviewFrame(); updateExportButtons(); updateDubUI();
+      renderSubList(); renderPreviewFrame(); updateExportButtons();
       els.activeModelBadge.textContent = usedModel + ' (Aktif)';
       setStatus('Tamamlandı! (' + usedModel + ') — ' + subtitles.length + ' satır çıkarıldı.', 'success', 100);
       setTimeout(function(){els.progressWrap.classList.add('hidden');}, 1200);
@@ -1233,9 +1085,7 @@
       var div = document.createElement('div'); div.className = 'sub-item'; div.dataset.index = idx;
       var origHtml = cue.orig ? ('<div class="sub-orig">Orijinal: ' + esc(cue.orig) + '</div>') : '';
       var mergeBtnHtml = idx < subtitles.length - 1 ? '<button type="button" class="btn btn-secondary btn-sm" data-a="merge" title="Alt satırla birleştir">🔗</button>' : '';
-      var hasDub = !!(cue._dub && cue._dub.buffer && cue._dub.text === cue.text.trim());
-      var dubBtnStyle = hasDub ? 'border-color:rgba(34,197,94,0.5);color:#86efac;' : '';
-      div.innerHTML = '<div class="sub-times"><button type="button" class="btn btn-secondary btn-sm" data-a="jump">▶</button><input type="number" step="0.1" min="0" class="time-input" data-f="start" value="'+cue.start+'" /><span style="color:var(--muted);font-size:11px;">→</span><input type="number" step="0.1" min="0" class="time-input" data-f="end" value="'+cue.end+'" /><button type="button" class="btn btn-secondary btn-sm" data-a="split">✂ Böl</button>' + mergeBtnHtml + '<button type="button" class="btn btn-secondary btn-sm" style="'+dubBtnStyle+'" data-a="redub" title="Sadece bu satırı seslendir">🎙️</button><button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" data-a="del">Sil</button></div>' + origHtml + '<textarea class="sub-text-input" data-f="text">' + esc(cue.text) + '</textarea>';
+      div.innerHTML = '<div class="sub-times"><button type="button" class="btn btn-secondary btn-sm" data-a="jump">▶</button><input type="number" step="0.1" min="0" class="time-input" data-f="start" value="'+cue.start+'" /><span style="color:var(--muted);font-size:11px;">→</span><input type="number" step="0.1" min="0" class="time-input" data-f="end" value="'+cue.end+'" /><button type="button" class="btn btn-secondary btn-sm" data-a="split">✂ Böl</button>' + mergeBtnHtml + '<button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" data-a="del">Sil</button></div>' + origHtml + '<textarea class="sub-text-input" data-f="text">' + esc(cue.text) + '</textarea>';
 
       var ta = div.querySelector('[data-f="text"]');
       var lastCursor = null;
@@ -1249,8 +1099,7 @@
       ta.addEventListener('select', saveCursor);
       ta.addEventListener('touchend', function() { setTimeout(saveCursor, 20); });
 
-      div.querySelector('[data-a="jump"]').onclick = function() { playPreviewFrom(cue.start); };
-      div.querySelector('[data-a="redub"]').onclick = function() { redubSingleCue(idx); };
+      div.querySelector('[data-a="jump"]').onclick = function() { els.sourceVideo.currentTime = cue.start; els.sourceVideo.play().then(function(){els.playPauseBtn.textContent='⏸'; startPreviewLoop();}).catch(function(){renderPreviewFrame();}); };
       div.querySelector('[data-a="split"]').onclick = function() {
         var res = splitAtCursorOrSmart(cue.text, lastCursor);
         if (!res) { setStatus('Bu satır bölünmek için çok kısa.', 'info'); return; }
@@ -1275,8 +1124,8 @@
         };
       }
       div.querySelector('[data-a="del"]').onclick = function() { subtitles.splice(idx,1); renderSubList(); renderPreviewFrame(); updateExportButtons(); };
-      div.querySelector('[data-f="start"]').onchange = function(e) { subtitles[idx].start = Math.max(0, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); if (masterDubBuffer) rebuildMasterDubTrack().catch(function(){}); };
-      div.querySelector('[data-f="end"]').onchange = function(e) { subtitles[idx].end = Math.max(subtitles[idx].start+0.1, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); if (masterDubBuffer) rebuildMasterDubTrack().catch(function(){}); };
+      div.querySelector('[data-f="start"]').onchange = function(e) { subtitles[idx].start = Math.max(0, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
+      div.querySelector('[data-f="end"]').onchange = function(e) { subtitles[idx].end = Math.max(subtitles[idx].start+0.1, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
       ta.oninput = function(e) { subtitles[idx].text = e.target.value; saveCursor(); renderPreviewFrame(); };
       els.subList.appendChild(div);
     });
@@ -1284,419 +1133,6 @@
   els.addCueBtn.onclick = function() { var cur = round2(els.sourceVideo.currentTime||0); subtitles.push({start:cur,end:round2(cur+2),orig:'',text:'Yeni altyazı'}); subtitles.sort(function(a,b){return a.start-b.start;}); renderSubList(); renderPreviewFrame(); updateExportButtons(); };
   function shiftAll(d) { if (!subtitles.length) return; subtitles = subtitles.map(function(c){return Object.assign({},c,{start:Math.max(0,round2(c.start+d)),end:Math.max(0.2,round2(c.end+d))});}); renderSubList(); renderPreviewFrame(); setStatus('Tüm altyazılar '+(d>0?'+':'')+d+'s kaydırıldı.','info'); }
   els.shiftMinusBtn.onclick = function(){shiftAll(-0.2);}; els.shiftPlusBtn.onclick = function(){shiftAll(0.2);};
-
-  // ===== GEMINI AI TURKISH DUBBING ENGINE (NO ELEVENLABS) =====
-  var STATIC_TTS_PRIORITY = [
-    'gemini-2.5-flash-preview-tts',
-    'gemini-2.5-pro-preview-tts'
-  ];
-  function sleepMs(ms) {
-    return new Promise(function(res) { setTimeout(res, ms); });
-  }
-  async function waitWithCancel(sec, label) {
-    var steps = Math.max(1, Math.ceil(sec * 4));
-    for (var s = 0; s < steps; s++) {
-      if (abortDub) return false;
-      var rem = Math.max(0.5, sec - s * 0.25);
-      if (s % 4 === 0) setStatus(label + ' (' + Math.ceil(rem) + ' sn)...', 'info');
-      await sleepMs(250);
-    }
-    return !abortDub;
-  }
-
-  async function fetchRankedTtsModels(apiKey) {
-    try {
-      var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
-      var data = await resp.json().catch(function(){return {};});
-      if (!resp.ok) return STATIC_TTS_PRIORITY.slice();
-      var names = (data.models || [])
-        .filter(function(m){ return (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1; })
-        .map(function(m){ return m.name.replace(/^models\//, ''); })
-        .filter(function(n){ return /tts/i.test(n) && /^gemini-/i.test(n) && !/imagen|veo|embedding|lyria/i.test(n); });
-      names = Array.from(new Set(names)).sort(function(a, b) {
-        var sa = (a.indexOf('flash') !== -1 ? 20 : 10) + (parseFloat((a.match(/gemini-(\d+(?:\.\d+)?)/) || [0,0])[1]) || 0) * 100;
-        var sb = (b.indexOf('flash') !== -1 ? 20 : 10) + (parseFloat((b.match(/gemini-(\d+(?:\.\d+)?)/) || [0,0])[1]) || 0) * 100;
-        return sb - sa;
-      });
-      return Array.from(new Set(names.concat(STATIC_TTS_PRIORITY)));
-    } catch (e) {
-      return STATIC_TTS_PRIORITY.slice();
-    }
-  }
-
-  function base64ToUint8(b64) {
-    var bin = atob(b64);
-    var arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return arr;
-  }
-
-  function trimAndNormalizeBuffer(rawBuf) {
-    var ch = rawBuf.getChannelData(0);
-    var sr = rawBuf.sampleRate;
-    var len = ch.length;
-    var thresh = 0.012;
-    var first = 0, last = len - 1;
-    while (first < len && Math.abs(ch[first]) < thresh) first++;
-    while (last > first && Math.abs(ch[last]) < thresh) last--;
-    if (first >= last) { first = 0; last = len - 1; }
-    var padStart = Math.round(sr * 0.02);
-    var padEnd = Math.round(sr * 0.05);
-    var startIdx = Math.max(0, first - padStart);
-    var endIdx = Math.min(len, last + padEnd);
-    var outLen = Math.max(1, endIdx - startIdx);
-
-    var tmpCtx = new OfflineAudioContext(1, outLen, sr);
-    var outBuf = tmpCtx.createBuffer(1, outLen, sr);
-    var out = outBuf.getChannelData(0);
-
-    var peak = 0;
-    for (var i = 0; i < outLen; i++) {
-      var v = ch[startIdx + i];
-      var av = Math.abs(v);
-      if (av > peak) peak = av;
-      out[i] = v;
-    }
-    var normGain = (peak > 0.02 && peak < 0.88) ? Math.min(2.2, 0.88 / peak) : (peak > 0.96 ? (0.92 / peak) : 1.0);
-    var fadeIn = Math.min(Math.round(sr * 0.006), Math.floor(outLen / 4));
-    var fadeOut = Math.min(Math.round(sr * 0.014), Math.floor(outLen / 4));
-    for (var j = 0; j < outLen; j++) {
-      var g = normGain;
-      if (j < fadeIn) g *= (j / fadeIn);
-      if (j > outLen - fadeOut) g *= ((outLen - j) / fadeOut);
-      out[j] = Math.max(-0.98, Math.min(0.98, out[j] * g));
-    }
-    return outBuf;
-  }
-
-  async function decodeGeminiAudioPart(inline) {
-    var bytes = base64ToUint8(inline.data);
-    var mime = (inline.mimeType || inline.mime_type || 'audio/L16;codec=pcm;rate=24000').toLowerCase();
-    var isRiff = bytes.length >= 4 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70;
-    var isContainer = isRiff || /wav|mpeg|mp3|ogg|mp4|webm|aac|flac/.test(mime);
-
-    if (isContainer) {
-      var AudioCtx = window.AudioContext || window.webkitAudioContext;
-      var ctx = new AudioCtx();
-      try {
-        var decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-        return trimAndNormalizeBuffer(decoded);
-      } catch (e) {
-        // fallback to PCM below
-      } finally {
-        await ctx.close().catch(function(){});
-      }
-    }
-
-    var rateMatch = mime.match(/rate=(\d+)/i);
-    var sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-    var sampleCount = Math.floor(bytes.byteLength / 2);
-    if (sampleCount <= 0) throw new Error('Boş ses verisi döndü.');
-    var view = new DataView(bytes.buffer, bytes.byteOffset, sampleCount * 2);
-    var offline = new OfflineAudioContext(1, sampleCount, sr);
-    var buf = offline.createBuffer(1, sampleCount, sr);
-    var ch = buf.getChannelData(0);
-    for (var i = 0; i < sampleCount; i++) {
-      ch[i] = view.getInt16(i * 2, true) / 32768;
-    }
-    return trimAndNormalizeBuffer(buf);
-  }
-
-  async function callGeminiTtsSingle(model, apiKey, text, voice) {
-    // Send ONLY the clean Turkish text so the TTS model never speaks English instructions aloud!
-    var cleanText = String(text || '').replace(/\s+/g, ' ').trim();
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
-    var resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voice || 'Charon' }
-            }
-          }
-        }
-      })
-    });
-    var data = await resp.json().catch(function(){return {};});
-    return { ok: resp.ok, status: resp.status, data: data };
-  }
-
-  async function synthesizeLineWithRetry(apiKey, ttsQueue, text, voice) {
-    var modelsToTry = cachedTtsModel ? Array.from(new Set([cachedTtsModel].concat(ttsQueue))) : ttsQueue;
-    var lastErr = '';
-    for (var mi = 0; mi < Math.min(modelsToTry.length, 3); mi++) {
-      var model = modelsToTry[mi];
-      for (var attempt = 0; attempt < 3; attempt++) {
-        if (abortDub) throw new Error('CANCELLED');
-        var res = await callGeminiTtsSingle(model, apiKey, text, voice);
-        if (res.ok) {
-          var parts = (res.data && res.data.candidates && res.data.candidates[0] && res.data.candidates[0].content && res.data.candidates[0].content.parts) || [];
-          var audioPart = null;
-          for (var p = 0; p < parts.length; p++) {
-            if (parts[p] && (parts[p].inlineData || parts[p].inline_data)) { audioPart = parts[p].inlineData || parts[p].inline_data; break; }
-          }
-          if (!audioPart || !audioPart.data) {
-            lastErr = 'Model ses döndürmedi (' + model + ').';
-            break;
-          }
-          cachedTtsModel = model;
-          return await decodeGeminiAudioPart(audioPart);
-        }
-        lastErr = (res.data && res.data.error && res.data.error.message) || ('HTTP ' + res.status);
-        if (/api key not valid|invalid.*api.*key|api_key_invalid/i.test(lastErr)) {
-          throw new Error('API Anahtarı geçersiz: ' + lastErr);
-        }
-        if (res.status === 429 || /quota|rate|resource_exhausted/i.test(lastErr)) {
-          var retryMatch = lastErr.match(/retry in\s+(\d+(?:\.\d+)?)s/i);
-          var waitSec = retryMatch ? Math.min(25, Math.max(4, Math.ceil(parseFloat(retryMatch[1])))) : (6 + attempt * 4);
-          var okWait = await waitWithCancel(waitSec, 'Gemini TTS hız limiti bekleniyor');
-          if (!okWait) throw new Error('CANCELLED');
-          continue;
-        }
-        break;
-      }
-    }
-    throw new Error('Dublaj ses üretilemedi: ' + (lastErr || 'Bilinmeyen hata'));
-  }
-
-  async function rebuildMasterDubTrack() {
-    var readyCues = [];
-    for (var i = 0; i < subtitles.length; i++) {
-      if (subtitles[i]._dub && subtitles[i]._dub.buffer) {
-        readyCues.push({ cue: subtitles[i], buf: subtitles[i]._dub.buffer });
-      }
-    }
-    if (!readyCues.length) {
-      clearMasterDub(false);
-      return null;
-    }
-    var lastEnd = 1;
-    for (var k = 0; k < subtitles.length; k++) {
-      if (subtitles[k].end > lastEnd) lastEnd = subtitles[k].end;
-    }
-    var videoDur = isFinite(els.sourceVideo.duration) ? els.sourceVideo.duration : 0;
-    var totalDur = Math.max(videoDur, lastEnd + 0.5, 1);
-    var sr = 24000;
-    var offline = new OfflineAudioContext(1, Math.ceil((totalDur + 0.5) * sr), sr);
-
-    var speedMode = styleState.dubTone || 'auto';
-    var cursorTime = 0;
-
-    for (var j = 0; j < readyCues.length; j++) {
-      var item = readyCues[j];
-      var cue = item.cue;
-      var buf = item.buf;
-      // Never overlap previous spoken word: start at cue.start or right after previous line finishes
-      var actualStart = Math.max(0, cue.start, j === 0 ? 0 : (cursorTime + 0.04));
-      if (actualStart >= totalDur - 0.1) break;
-
-      var nextStart = (j + 1 < readyCues.length) ? readyCues[j + 1].cue.start : totalDur;
-      var slot = Math.max(0.5, nextStart - actualStart - 0.04);
-
-      var rate = 1.0;
-      if (speedMode === 'fixed') rate = 1.0;
-      else if (speedMode === 'brisk') rate = 1.08;
-      else if (speedMode === 'slow') rate = 0.95;
-      else {
-        // Gentle auto-fit capped at 1.12x max so deep voices never turn high-pitched/chipmunk
-        if (buf.duration > slot) {
-          rate = Math.min(1.12, buf.duration / slot);
-        }
-      }
-
-      var playDur = buf.duration / rate;
-      var maxEnd = totalDur - 0.02;
-      var clipEnd = Math.min(maxEnd, actualStart + playDur);
-      var actualPlayDur = clipEnd - actualStart;
-      if (actualPlayDur <= 0.08) break;
-
-      var src = offline.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-
-      var gain = offline.createGain();
-      gain.gain.setValueAtTime(1.0, actualStart);
-      if (clipEnd < actualStart + playDur - 0.02) {
-        var fadeStart = Math.max(actualStart + 0.02, clipEnd - 0.06);
-        gain.gain.setValueAtTime(1.0, fadeStart);
-        gain.gain.linearRampToValueAtTime(0.0, clipEnd);
-      }
-      src.connect(gain);
-      gain.connect(offline.destination);
-      src.start(actualStart);
-      if (clipEnd < actualStart + playDur - 0.01) {
-        src.stop(clipEnd + 0.01);
-      }
-      cursorTime = clipEnd;
-    }
-
-    masterDubBuffer = await offline.startRendering();
-    masterDubBlob = audioBufferToWavBlob(masterDubBuffer);
-    if (masterDubUrl) URL.revokeObjectURL(masterDubUrl);
-    masterDubUrl = URL.createObjectURL(masterDubBlob);
-    els.dubAudio.src = masterDubUrl;
-    els.dubAudio.load();
-    syncPreviewAudioState();
-    updateDubUI();
-    updateExportButtons();
-    return masterDubBuffer;
-  }
-
-  function updateDubUI() {
-    var readyCount = 0;
-    for (var i = 0; i < subtitles.length; i++) {
-      if (subtitles[i]._dub && subtitles[i]._dub.buffer) readyCount++;
-    }
-    els.generateDubBtn.disabled = subtitles.length === 0 || isDubbing || isExporting;
-    els.downloadDubWavBtn.disabled = !masterDubBlob || isDubbing;
-    els.clearDubBtn.classList.toggle('hidden', !masterDubBlob || isDubbing);
-    if (masterDubBuffer) {
-      els.dubStatusBadge.textContent = readyCount + '/' + subtitles.length + ' satır hazır';
-      els.dubStatusBadge.style.background = 'rgba(34,197,94,0.16)';
-      els.dubStatusBadge.style.color = '#86efac';
-    } else {
-      els.dubStatusBadge.textContent = 'Hazır değil';
-      els.dubStatusBadge.style.background = 'rgba(148,163,184,0.16)';
-      els.dubStatusBadge.style.color = '#cbd5e1';
-    }
-  }
-
-  els.testVoiceBtn.onclick = async function() {
-    var apiKey = getApiKey();
-    if (!apiKey) { els.apiSettingsBtn.click(); setStatus('Önce Gemini API anahtarını gir.', 'error'); return; }
-    els.testVoiceBtn.disabled = true;
-    var prevTxt = els.testVoiceBtn.textContent;
-    els.testVoiceBtn.textContent = '⏳ Ses yükleniyor...';
-    try {
-      abortDub = false;
-      var ttsQueue = await fetchRankedTtsModels(apiKey);
-      var buf = await synthesizeLineWithRetry(
-        apiKey, ttsQueue,
-        'Merhaba, bu sesle videolarına doğal Türkçe dublaj yapabilirsin.',
-        styleState.dubVoice
-      );
-      var blob = audioBufferToWavBlob(buf);
-      var u = URL.createObjectURL(blob);
-      if (voiceSampleAudio) { voiceSampleAudio.pause(); }
-      voiceSampleAudio = new Audio(u);
-      voiceSampleAudio.onended = function() { URL.revokeObjectURL(u); };
-      await voiceSampleAudio.play();
-      setStatus('Örnek ses çalınıyor (' + styleState.dubVoice + ').', 'success');
-    } catch (err) {
-      if (err.message !== 'CANCELLED') setStatus(err.message || 'Ses testi başarısız.', 'error');
-    } finally {
-      els.testVoiceBtn.disabled = false;
-      els.testVoiceBtn.textContent = prevTxt;
-    }
-  };
-
-  async function redubSingleCue(idx) {
-    var apiKey = getApiKey();
-    if (!apiKey) { els.apiSettingsBtn.click(); setStatus('Önce Gemini API anahtarını gir.', 'error'); return; }
-    if (isDubbing || !subtitles[idx] || !subtitles[idx].text.trim()) return;
-    isDubbing = true; abortDub = false; updateDubUI();
-    try {
-      var cue = subtitles[idx];
-      setStatus('Satır ' + (idx + 1) + ' yeniden seslendiriliyor (' + styleState.dubVoice + ')...', 'info', 40);
-      var ttsQueue = await fetchRankedTtsModels(apiKey);
-      var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, cue.text.trim(), styleState.dubVoice);
-      cue._dub = { text: cue.text.trim(), voice: styleState.dubVoice, buffer: buf };
-      await rebuildMasterDubTrack();
-      if (styleState.outputMode === 'sub_only') {
-        styleState.outputMode = 'dub_and_sub';
-        saveStyleState();
-        els.outputMode.value = 'dub_and_sub';
-        syncPreviewAudioState();
-      }
-      renderSubList();
-      setStatus('Satır ' + (idx + 1) + ' dublajı yenilendi ve senkronize edildi.', 'success', 100);
-      setTimeout(function(){ els.progressWrap.classList.add('hidden'); }, 1000);
-      playPreviewFrom(cue.start);
-    } catch (err) {
-      if (err.message !== 'CANCELLED') setStatus(err.message || 'Satır dublaj hatası.', 'error');
-    } finally {
-      isDubbing = false; updateDubUI();
-    }
-  }
-
-  els.generateDubBtn.onclick = async function() {
-    var apiKey = getApiKey();
-    if (!apiKey) { els.apiSettingsBtn.click(); setStatus('Önce Gemini API anahtarını gir.', 'error'); return; }
-    if (!subtitles.length || isDubbing) return;
-    pausePreview();
-    isDubbing = true; abortDub = false;
-    els.generateDubBtn.disabled = true;
-    els.cancelDubBtn.classList.remove('hidden');
-    updateDubUI();
-    try {
-      setStatus('Dublaj modeli hazırlanıyor...', 'info', 4);
-      var ttsQueue = await fetchRankedTtsModels(apiKey);
-      var total = subtitles.length;
-      var voice = styleState.dubVoice || 'Charon';
-      var generatedNow = 0;
-
-      for (var i = 0; i < total; i++) {
-        if (abortDub) break;
-        var cue = subtitles[i];
-        var txt = (cue.text || '').trim();
-        if (!txt) continue;
-        // Skip API call if this exact line was already dubbed with same voice
-        if (cue._dub && cue._dub.buffer && cue._dub.text === txt && cue._dub.voice === voice) {
-          continue;
-        }
-        var pct = Math.min(92, Math.round(((i + 0.3) / total) * 90) + 5);
-        setStatus('🎙️ Dublaj oluşturuluyor: Satır ' + (i + 1) + ' / ' + total + ' (' + voice + ')...', 'info', pct);
-        var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, txt, voice);
-        cue._dub = { text: txt, voice: voice, buffer: buf };
-        generatedNow++;
-        if (i < total - 1 && !abortDub) await sleepMs(180);
-      }
-
-      if (abortDub) {
-        setStatus('Dublaj oluşturma iptal edildi.', 'info');
-      } else {
-        setStatus('Dublaj ses kanalı videoya senkronize ediliyor...', 'info', 96);
-        await rebuildMasterDubTrack();
-        if (styleState.outputMode === 'sub_only') {
-          styleState.outputMode = 'dub_and_sub';
-          saveStyleState();
-          els.outputMode.value = 'dub_and_sub';
-        }
-        syncPreviewAudioState();
-        renderSubList();
-        renderPreviewFrame();
-        setStatus('Türkçe dublaj hazır! (' + generatedNow + ' satır seslendirildi) — Yukarıdaki oynatıcıdan dinleyebilirsin.', 'success', 100);
-        setTimeout(function(){ els.progressWrap.classList.add('hidden'); }, 1500);
-      }
-    } catch (err) {
-      if (err.message === 'CANCELLED') setStatus('Dublaj iptal edildi.', 'info');
-      else setStatus(err.message || 'Dublaj oluşturulurken hata oluştu.', 'error');
-    } finally {
-      isDubbing = false;
-      els.cancelDubBtn.classList.add('hidden');
-      updateDubUI();
-      updateExportButtons();
-    }
-  };
-  els.cancelDubBtn.onclick = function() { abortDub = true; };
-  els.clearDubBtn.onclick = function() {
-    clearMasterDub(true);
-    styleState.outputMode = 'sub_only';
-    saveStyleState();
-    els.outputMode.value = 'sub_only';
-    renderSubList(); renderPreviewFrame();
-    setStatus('Dublaj temizlendi, Sadece Altyazı moduna dönüldü.', 'info');
-  };
-  els.downloadDubWavBtn.onclick = function() {
-    if (!masterDubBlob) return;
-    var base = (videoFile ? videoFile.name : 'dublaj').replace(/\.[^/.]+$/, '');
-    triggerDownload(masterDubBlob, base + '_dublaj.wav');
-    setStatus('Dublaj ses dosyası (.wav) indirildi.', 'success');
-  };
 
   function updateExportButtons() { els.downloadSrtBtn.disabled = subtitles.length === 0; els.exportVideoBtn.disabled = !videoFile || isExporting; }
   function formatSrtTime(sec) { var ms = Math.round((sec%1)*1000), tot = Math.floor(sec); function p(n,l){return String(n).padStart(l||2,'0');} return p(Math.floor(tot/3600))+':'+p(Math.floor(tot/60)%60)+':'+p(tot%60)+','+p(ms,3); }
@@ -1714,14 +1150,9 @@
   els.exportVideoBtn.onclick = async function() {
     if (!videoUrl || isExporting) return;
     if (typeof MediaRecorder === 'undefined') { setStatus('Bu tarayıcı video kaydını desteklemiyor.','error'); return; }
-    if ((styleState.outputMode === 'dub_and_sub' || styleState.outputMode === 'dub_only') && !masterDubBuffer) {
-      setStatus('Dublaj modu seçili ama henüz dublaj oluşturulmadı. Önce "3. Dublaj" sekmesinden dublaj oluştur veya "Sadece Altyazı" seç.','error');
-      switchTab('dub');
-      return;
-    }
-    isExporting = true; abortExport = false; pausePreview();
-    els.exportVideoBtn.disabled = true; els.cancelExportBtn.classList.remove('hidden'); updateDubUI();
-    var wakeLock = null, audioCtx = null, dubSrcNode = null;
+    isExporting = true; abortExport = false; els.sourceVideo.pause(); els.playPauseBtn.textContent = '▶';
+    els.exportVideoBtn.disabled = true; els.cancelExportBtn.classList.remove('hidden');
+    var wakeLock = null, audioCtx = null;
     if ('wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
     var rv = document.createElement('video'); rv.src = videoUrl; rv.playsInline = true; rv.crossOrigin = 'anonymous';
     try {
@@ -1729,60 +1160,32 @@
       await new Promise(function(res,rej){ rv.onloadedmetadata=res; rv.onerror=function(){rej(new Error('Video yüklenemedi.'));}; });
       var dim = getTargetDimensions(rv, 1280), canvas = document.createElement('canvas'); canvas.width = dim.w; canvas.height = dim.h;
       var ctx = canvas.getContext('2d'), AudioCtx = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioCtx();
-      var src = audioCtx.createMediaElementSource(rv), dest = audioCtx.createMediaStreamDestination();
-      var useDub = isDubActive();
-
-      var origGain = audioCtx.createGain();
-      origGain.gain.value = useDub ? (Math.max(0, Math.min(100, styleState.origVol)) / 100) : 1.0;
-      src.connect(origGain);
-      origGain.connect(dest);
-
-      var silent = audioCtx.createGain(); silent.gain.value = 0.0001; src.connect(silent); silent.connect(audioCtx.destination);
-
-      if (useDub && masterDubBuffer) {
-        dubSrcNode = audioCtx.createBufferSource();
-        dubSrcNode.buffer = masterDubBuffer;
-        var dubGain = audioCtx.createGain();
-        dubGain.gain.value = Math.max(0, Math.min(100, styleState.dubVol)) / 100;
-        dubSrcNode.connect(dubGain);
-        dubGain.connect(dest);
-      }
-
+      audioCtx = new AudioCtx(); var src = audioCtx.createMediaElementSource(rv), dest = audioCtx.createMediaStreamDestination();
+      src.connect(dest); var silent = audioCtx.createGain(); silent.gain.value = 0.0001; src.connect(silent); silent.connect(audioCtx.destination);
       var chosen = pickMime(), opts = { videoBitsPerSecond:5000000, audioBitsPerSecond:128000 }; if (chosen.mime) opts.mimeType = chosen.mime;
       var rec = new MediaRecorder(new MediaStream(canvas.captureStream(30).getVideoTracks().concat(dest.stream.getAudioTracks())), opts);
       var chunks = []; rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
       var done = new Promise(function(res){ rec.onstop = res; });
       rec.start(250); rv.currentTime = 0; await audioCtx.resume(); await rv.play();
-      if (dubSrcNode) { try { dubSrcNode.start(0, 0); } catch (e) {} }
       var dur = rv.duration || 1;
       await new Promise(function(res){
         function loop() {
           if (abortExport || rv.ended) { res(); return; }
           renderCompositeFrame(ctx, dim.w, dim.h, rv, rv.currentTime);
           var pct = Math.min(99, Math.round((rv.currentTime/dur)*100));
-          setStatus((useDub ? 'Dublajlı video' : 'Video') + ' işleniyor... %'+pct+' ('+rv.currentTime.toFixed(1)+'s / '+dur.toFixed(1)+'s)','info',pct);
+          setStatus('Video işleniyor... %'+pct+' ('+rv.currentTime.toFixed(1)+'s / '+dur.toFixed(1)+'s)','info',pct);
           requestAnimationFrame(loop);
         }
         requestAnimationFrame(loop);
       });
-      rv.pause();
-      if (dubSrcNode) { try { dubSrcNode.stop(); } catch (e) {} }
-      if (rec.state !== 'inactive') rec.stop(); await done;
+      rv.pause(); if (rec.state !== 'inactive') rec.stop(); await done;
       if (abortExport) setStatus('Render iptal edildi.','info');
       else {
-        var suffix = styleState.outputMode === 'dub_only' ? '_dublaj' : (styleState.outputMode === 'dub_and_sub' ? '_dublaj_altyazi' : '_studyo');
-        triggerDownload(new Blob(chunks,{type:chosen.mime||'video/webm'}), (videoFile?videoFile.name:'video').replace(/\.[^/.]+$/,'')+suffix+'.'+chosen.ext);
+        triggerDownload(new Blob(chunks,{type:chosen.mime||'video/webm'}), (videoFile?videoFile.name:'video').replace(/\.[^/.]+$/,'')+'_studyo.'+chosen.ext);
         setStatus('Başarılı! Video (.'+chosen.ext+') indirildi.','success',100);
       }
     } catch (err) { setStatus('Render hatası: '+(err.message||err),'error'); }
-    finally {
-      isExporting = false; els.cancelExportBtn.classList.add('hidden'); updateExportButtons(); updateDubUI();
-      if (dubSrcNode) { try { dubSrcNode.stop(); } catch (e) {} }
-      if (audioCtx) audioCtx.close().catch(function(){});
-      if (wakeLock) wakeLock.release().catch(function(){});
-      rv.src = '';
-    }
+    finally { isExporting = false; els.cancelExportBtn.classList.add('hidden'); updateExportButtons(); if (audioCtx) audioCtx.close().catch(function(){}); if (wakeLock) wakeLock.release().catch(function(){}); rv.src = ''; }
   };
   els.cancelExportBtn.onclick = function() { abortExport = true; };
     if ('serviceWorker' in navigator) {
@@ -1809,7 +1212,7 @@
   window.addEventListener('appinstalled', function() {
     if (installBtn) installBtn.classList.add('hidden');
   });
-  (async function() { await initSavedFonts(); syncStyleUI(); await initSavedLogo(); renderTemplateList(); updateDubUI(); })();
+  (async function() { await initSavedFonts(); syncStyleUI(); await initSavedLogo(); renderTemplateList(); })();
 })();
 </script>
 </body>
