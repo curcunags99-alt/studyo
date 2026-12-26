@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0d14" />
-  <title>AI Altyazı Stüdyosu v4</title>
+  <title>AI Altyazı Stüdyosu</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;800;900&family=Roboto:ital,wght@0,700;0,900;1,900&display=swap" rel="stylesheet" />
@@ -90,7 +95,7 @@
 <video id="sourceVideo" playsinline preload="auto"></video>
 <header>
   <div class="brand"><div class="brand-dot">CC</div><span>AI Altyazı Stüdyosu</span></div>
-  <button id="apiSettingsBtn" type="button" class="icon-btn warn">🔑 API Gir</button>
+  <div style="display:flex;gap:6px;align-items:center;"><button id="installAppBtn" type="button" class="icon-btn hidden">📲 Yükle</button><button id="apiSettingsBtn" type="button" class="icon-btn warn">🔑 API Gir</button></div>
 </header>
 <main>
   <section class="stage-card">
@@ -943,6 +948,30 @@
     finally { isExporting = false; els.cancelExportBtn.classList.add('hidden'); updateExportButtons(); if (audioCtx) audioCtx.close().catch(function(){}); if (wakeLock) wakeLock.release().catch(function(){}); rv.src = ''; }
   };
   els.cancelExportBtn.onclick = function() { abortExport = true; };
+    if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').then(function(reg) { reg.update().catch(function(){}); }).catch(function(){});
+    });
+  }
+  var deferredInstallPrompt = null;
+  var installBtn = document.getElementById('installAppBtn');
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.classList.remove('hidden');
+  });
+  if (installBtn) {
+    installBtn.onclick = async function() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (e) {}
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    };
+  }
+  window.addEventListener('appinstalled', function() {
+    if (installBtn) installBtn.classList.add('hidden');
+  });
   (async function() { await initSavedFonts(); syncStyleUI(); await initSavedLogo(); renderTemplateList(); })();
 })();
 </script>
