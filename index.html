@@ -175,14 +175,16 @@
   </section>
   <section id="tab-edit" class="tab-panel">
     <div class="card">
-      <div class="card-title">
+      <div class="card-title" style="flex-wrap:wrap;gap:6px;">
         <span>Altyazılar (<span id="subCount">0</span>)</span>
-        <div style="display:flex;gap:5px;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="smartFixAllBtn" type="button" class="btn btn-primary btn-sm" title="Kopuk ekleri ve uzun satırları Türkçeye göre düzelt">✨ Akıllı Böl</button>
           <button id="shiftMinusBtn" type="button" class="btn btn-secondary btn-sm">-0.2s</button>
           <button id="shiftPlusBtn" type="button" class="btn btn-secondary btn-sm">+0.2s</button>
           <button id="addCueBtn" type="button" class="btn btn-secondary btn-sm">+ Ekle</button>
         </div>
       </div>
+      <p class="hint">✂ Böl: Metinde istediğin yere dokunup basarsan tam oradan böler; dokunmazsan Türkçeye göre en doğru yerden kendisi böler.</p>
       <div id="subList" class="sub-list"><p class="hint" style="text-align:center;padding:18px 0;">Henüz altyazı yok. "1. Çevir" sekmesinden oluştur.</p></div>
     </div>
   </section>
@@ -389,7 +391,7 @@
     progressWrap:$('progressWrap'), progressFill:$('progressFill'), sourceLang:$('sourceLang'), transMode:$('transMode'),
     chunkStyle:$('chunkStyle'), glossaryInput:$('glossaryInput'), glossaryBadge:$('glossaryBadge'),
     contextHint:$('contextHint'), generateBtn:$('generateBtn'), activeModelBadge:$('activeModelBadge'),
-    subList:$('subList'), subCount:$('subCount'), shiftMinusBtn:$('shiftMinusBtn'), shiftPlusBtn:$('shiftPlusBtn'),
+    subList:$('subList'), subCount:$('subCount'), smartFixAllBtn:$('smartFixAllBtn'), shiftMinusBtn:$('shiftMinusBtn'), shiftPlusBtn:$('shiftPlusBtn'),
     addCueBtn:$('addCueBtn'), presetRow:$('presetRow'), fontFamily:$('fontFamily'), customFontInput:$('customFontInput'),
     customFontsList:$('customFontsList'), textColor:$('textColor'), bgColor:$('bgColor'),
     bgOpacitySlider:$('bgOpacitySlider'), bgOpacityVal:$('bgOpacityVal'), fontSizeSlider:$('fontSizeSlider'),
@@ -830,12 +832,12 @@
         else throw new Error('Ses ayrıştırılamadı ve video 16 MB üzerinde.');
       }
       var durText = isFinite(els.sourceVideo.duration) ? els.sourceVideo.duration.toFixed(1) : 'bilinmiyor';
-      var chunkRule = els.chunkStyle.value === 'short' ? 'Her blok 3-4 kelime ve 1.0 - 2.0 saniye TEK SATIR olsun. Kısa tutmak için kelime silme; uzun cümleyi art arda böl.'
-        : (els.chunkStyle.value === 'medium' ? 'Her blok 5-8 kelime (2-3 sn) olsun; hiçbir sözü atlama.' : 'Tam cümle bütünlüğüne göre böl.');
+      var chunkRule = els.chunkStyle.value === 'short' ? 'Her blok 3-5 kelime ve 1.0 - 2.2 saniye (en fazla 1-2 kısa satır) olsun. Kısa tutmak için kelime silme; uzun cümleyi anlamlı Türkçe öbeklerinden böl.'
+        : (els.chunkStyle.value === 'medium' ? 'Her blok 5-8 kelime (2-3 sn) olsun; hiçbir sözü atlama.' : 'Doğal cümle ve anlam bütünlüğüne göre böl.');
       var glossaryLines = els.glossaryInput.value.split('\n').map(function(l){return l.trim();}).filter(Boolean);
       var glossarySec = glossaryLines.length ? ('\nKİŞİSEL SÖZLÜK (Konuşmada geçerse MUTLAKA bu yazımla kullan):\n- ' + glossaryLines.join('\n- ') + '\n') : '';
       var ctxNote = els.contextHint.value.trim() ? ('Ek bağlam: ' + els.contextHint.value.trim()) : '';
-      var prompt = 'Sen üst düzey bir video altyazı çevirmenisin.\nBu ses kaydını 0.0 saniyeden ' + durText + ' saniyeye kadar BAŞTAN SONA, TEK BİR CÜMLEYİ ATLAMADAN dinle.\nKaynak dil: ' + els.sourceLang.value + '.\nÇeviri Stili: ' + (MODE_INSTRUCTIONS[els.transMode.value]||MODE_INSTRUCTIONS.exact) + '\n' + glossarySec + 'KURALLAR:\n1. KESİNLİKLE ÖZETLEME YAPMA! Hızlı konuşulan yerleri kırpma, her ismi, ürünü ve espriyi eksiksiz çıkar.\n2. Önce duyduğun orijinal konuşmayı "orig" alanına, ardından Türkçe çevirisini "text" alanına yaz.\n3. Emin olmadığın markaları ASLA başka ünlü markayla değiştirme ya da uydurma.\n4. Zamanlama (start, end): Saniye cinsinden ondalıklı sayı olsun, konuşmayla birebir senkronize olsun, start < end.\n5. ' + chunkRule + '\n6. ' + ctxNote + '\nSADECE JSON dizisi döndür: [{"start":0.0,"end":1.5,"orig":"...","text":"..."}]';
+      var prompt = 'Sen üst düzey bir video altyazı çevirmenisin.\nBu ses kaydını 0.0 saniyeden ' + durText + ' saniyeye kadar BAŞTAN SONA, TEK BİR CÜMLEYİ ATLAMADAN dinle.\nKaynak dil: ' + els.sourceLang.value + '.\nÇeviri Stili: ' + (MODE_INSTRUCTIONS[els.transMode.value]||MODE_INSTRUCTIONS.exact) + '\n' + glossarySec + 'KURALLAR:\n1. KESİNLİKLE ÖZETLEME YAPMA! Hızlı konuşulan yerleri kırpma, her ismi, ürünü ve espriyi eksiksiz çıkar.\n2. Önce duyduğun orijinal konuşmayı "orig" alanına, ardından doğal Türkçe çevirisini "text" alanına yaz.\n3. Emin olmadığın markaları ASLA başka ünlü markayla değiştirme ya da uydurma.\n4. TÜRKÇE CÜMLE BÖLME KURALI: Blokları mutlaka nokta, virgül, yan cümle veya bağlaç (ama, çünkü, ve, fakat) öncesinden anlamlı öbekler halinde böl. ASLA "de/da", "mi/mı/mu/mü", "ki", "için", "gibi", "kadar" eklerini/edatlarını önceki kelimeden ayırıp yeni satırın başına atma (örnek: "bizimle | de" YAPMA, "bizimle de" birlikte kalsın). ASLA bağlaçları (ve, ama, çünkü) veya sıfat/belirteçleri (bir, bu, çok, en, bizim) satır sonunda tek başına bırakma.\n5. Zamanlama (start, end): Saniye cinsinden ondalıklı sayı olsun, konuşmayla birebir senkronize olsun, son cümlenin bitişini erken kesme, start < end.\n6. ' + chunkRule + '\n7. ' + ctxNote + '\nSADECE JSON dizisi döndür: [{"start":0.0,"end":1.5,"orig":"...","text":"..."}]';
       var mode = getSavedMode(), queue = [];
       if (mode === 'auto_best') {
         setStatus('2/4 — Anahtarına açık en güçlü Gemini modeli seçiliyor...', 'info', 30);
@@ -860,7 +862,7 @@
         var s = Math.max(0, Number(x.start)||0), e = Math.max(s+0.25, Number(x.end)||s+1.5);
         return { start:round2(s), end:round2(e), orig:typeof x.orig==='string'?x.orig.trim():'', text:x.text.trim() };
       }).sort(function(a,b){return a.start-b.start;});
-      for (var k=0; k<subtitles.length-1; k++) { if (subtitles[k].end > subtitles[k+1].start) subtitles[k].end = round2(Math.max(subtitles[k].start+0.2, subtitles[k+1].start-0.02)); }
+      subtitles = autoOptimizeSubtitles(subtitles, els.chunkStyle.value);
       renderSubList(); renderPreviewFrame(); updateExportButtons();
       els.activeModelBadge.textContent = usedModel + ' (Aktif)';
       setStatus('Tamamlandı! (' + usedModel + ') — ' + subtitles.length + ' satır çıkarıldı.', 'success', 100);
@@ -869,6 +871,212 @@
     } catch (err) { setStatus(err.message || 'Bir hata oluştu.', 'error'); }
     finally { els.generateBtn.disabled = !videoFile; }
   };
+  // ===== TURKISH SMART SENTENCE SPLITTER & BOUNDARY FIXER =====
+  var TR_CLITICS = {
+    'de':1,'da':1,'mi':1,'mı':1,'mu':1,'mü':1,'ki':1,'bile':1,'dahi':1,'ise':1,'ile':1,
+    'için':1,'gibi':1,'kadar':1,'göre':1,'karşı':1,'doğru':1,'rağmen':1,'dolayı':1,'üzere':1,
+    'beri':1,'diye':1,'değil':1,'yok':1,'var':1,'mısın':1,'misin':1,'musun':1,'müsün':1,
+    'mıyım':1,'miyim':1,'muyum':1,'müyüm':1,'mıdır':1,'midir':1,'mudur':1,'müdür':1,
+    'mıydı':1,'miydi':1,'muydu':1,'müydü':1,'mıyız':1,'miyiz':1,'mısınız':1,'misiniz':1
+  };
+  var TR_BOUNDARY_CLITICS = {
+    'de':1,'da':1,'mi':1,'mı':1,'mu':1,'mü':1,'ki':1,'bile':1,'dahi':1,
+    'mısın':1,'misin':1,'musun':1,'müsün':1,'mıydı':1,'miydi':1,'mıdır':1,'midir':1
+  };
+  var TR_KEEP_RIGHT = {
+    've':1,'ama':1,'fakat':1,'çünkü':1,'ancak':1,'lakin':1,'oysa':1,'veya':1,'ya':1,'hem':1,
+    'ne':1,'eğer':1,'hatta':1,'üstelik':1,'ayrıca':1,'yani':1,'bir':1,'bu':1,'şu':1,'o':1,
+    'her':1,'hiç':1,'çok':1,'daha':1,'en':1,'pek':1,'az':1,'tüm':1,'bütün':1,'bazı':1,
+    'birkaç':1,'kendi':1,'aynı':1,'başka':1,'diğer':1,'yeni':1,'eski':1,'büyük':1,'küçük':1,
+    'iyi':1,'kötü':1,'tek':1,'ilk':1,'son':1,'hiçbir':1,'böyle':1,'şöyle':1,'öyle':1,
+    'nasıl':1,'neden':1,'niye':1,'hangi':1,'kaç':1,'kim':1,'ben':1,'sen':1,'biz':1,'siz':1,
+    'onlar':1,'benim':1,'senin':1,'onun':1,'bizim':1,'sizin':1,'onların':1,'iki':1,'üç':1,'dört':1,'beş':1
+  };
+  var TR_CLAUSE_STARTERS = {
+    'ama':1,'fakat':1,'çünkü':1,'ancak':1,'lakin':1,'oysa':1,'halbuki':1,'ve':1,'veya':1,'ya':1,
+    'hatta':1,'üstelik':1,'ayrıca':1,'yani':1,'mesela':1,'örneğin':1,'eğer':1,'sonra':1,'şimdi':1,
+    'bence':1,'aslında':1,'tabii':1,'zaten':1,'yine':1,'yoksa':1,'böylece':1,'dolayısıyla':1,
+    'özellikle':1,'açıkçası':1,'doğrusu':1,'kısacası':1,'sanırım':1,'galiba':1,'belki':1,'keşke':1,'umarım':1,'peki':1
+  };
+  var TR_PHRASE_ENDERS = {
+    'için':1,'gibi':1,'kadar':1,'rağmen':1,'dolayı':1,'göre':1,'sonra':1,'önce':1,'üzere':1,'beri':1,'değil':1,'var':1,'yok':1
+  };
+
+  function cleanTrWord(w) {
+    return String(w || '').toLocaleLowerCase('tr-TR').replace(/^[^a-z0-9çğıöşü]+|[^a-z0-9çğıöşü]+$/g, '');
+  }
+
+  function findBestTurkishSplit(text) {
+    var words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    var n = words.length;
+    if (n < 2) return null;
+    var totalChars = words.join(' ').length;
+    var bestI = Math.floor(n / 2), bestScore = -1e9, leftChars = 0;
+
+    for (var i = 1; i < n; i++) {
+      leftChars += words[i - 1].length + (i > 1 ? 1 : 0);
+      var ratio = leftChars / Math.max(1, totalChars);
+      var lw = words[i - 1], rw = words[i];
+      var lwc = cleanTrWord(lw), rwc = cleanTrWord(rw);
+
+      var score = 40 - Math.abs(ratio - 0.5) * 85;
+      var hasSentEnd = /[.!?…]["')\]]*$/.test(lw);
+      var hasClausePunct = /[,;:—–]["')\]]*$/.test(lw);
+
+      if ((i === 1 || i === n - 1) && n >= 4 && !hasSentEnd) score -= 35;
+      if (ratio < 0.22 || ratio > 0.78) score -= 40;
+
+      if (hasSentEnd) score += 135;
+      else if (hasClausePunct) score += 82;
+
+      if (TR_CLAUSE_STARTERS[rwc]) score += 55;
+      if (TR_PHRASE_ENDERS[lwc] && !TR_CLITICS[rwc]) score += 24;
+      if (!hasSentEnd && !hasClausePunct && /(sanız|seniz|sınız|siniz|sunuz|sünüz|ınca|ince|unca|ünce|arak|erek|dığında|diğinde|tuğunda|tüğünde|ken)$/.test(lwc) && !TR_CLITICS[rwc]) {
+        score += 32;
+      }
+
+      if (TR_CLITICS[rwc] && !hasSentEnd) score -= 175;
+      if (lwc === 'ya' && rwc === 'da') score -= 220;
+      if (lwc === 'ne' && rwc === 'de') score -= 180;
+      if (!hasSentEnd && !hasClausePunct && TR_KEEP_RIGHT[lwc]) score -= 105;
+      if (!hasSentEnd && !hasClausePunct && /^\d+$/.test(lwc)) score -= 90;
+
+      if (score > bestScore) { bestScore = score; bestI = i; }
+    }
+    return { p1: words.slice(0, bestI).join(' '), p2: words.slice(bestI).join(' ') };
+  }
+
+  function splitAtCursorOrSmart(text, cursorPos) {
+    var trimmed = String(text || '').trim();
+    if (!trimmed) return null;
+    // Check if user placed cursor strictly inside the text
+    if (typeof cursorPos === 'number' && cursorPos > 0 && cursorPos < trimmed.length) {
+      var raw = String(text || '');
+      var leadSpaces = raw.length - raw.replace(/^\s+/, '').length;
+      var pos = cursorPos - leadSpaces;
+      if (pos > 0 && pos < trimmed.length) {
+        // Snap to nearest whitespace boundary so a word is never cut in half
+        if (!/\s/.test(trimmed.charAt(pos)) && !/\s/.test(trimmed.charAt(pos - 1))) {
+          var leftSp = trimmed.lastIndexOf(' ', pos);
+          var rightSp = trimmed.indexOf(' ', pos);
+          if (leftSp > 0 && rightSp > 0) pos = (pos - leftSp <= rightSp - pos) ? leftSp : rightSp;
+          else if (leftSp > 0) pos = leftSp;
+          else if (rightSp > 0) pos = rightSp;
+        }
+        var c1 = trimmed.slice(0, pos).trim();
+        var c2 = trimmed.slice(pos).trim();
+        if (c1 && c2) return { p1: c1, p2: c2, mode: 'cursor' };
+      }
+    }
+    var smart = findBestTurkishSplit(trimmed);
+    if (!smart) return null;
+    return { p1: smart.p1, p2: smart.p2, mode: 'smart' };
+  }
+
+  function buildSplitPair(cue, p1, p2) {
+    var dur = Math.max(0.4, cue.end - cue.start);
+    var ratio = p1.length / Math.max(1, p1.length + p2.length);
+    var midOffset = Math.max(0.22, Math.min(dur - 0.22, dur * ratio));
+    var mid = round2(cue.start + midOffset);
+    if (mid <= cue.start) mid = round2(cue.start + 0.2);
+    if (mid >= cue.end) mid = round2(cue.end - 0.2);
+    return [
+      { start: cue.start, end: mid, orig: cue.orig || '', text: p1 },
+      { start: mid, end: cue.end, orig: '', text: p2 }
+    ];
+  }
+
+  function autoOptimizeSubtitles(list, chunkStyle) {
+    var arr = list.map(function(c) { return Object.assign({}, c); });
+    // 1. Fix overlaps first
+    for (var k = 0; k < arr.length - 1; k++) {
+      if (arr[k].end > arr[k + 1].start) arr[k].end = round2(Math.max(arr[k].start + 0.2, arr[k + 1].start - 0.02));
+    }
+
+    // 2. Fix broken Turkish boundaries across adjacent cues (e.g. "bizimle | de" or "... ve | ...")
+    for (var i = 0; i < arr.length - 1; i++) {
+      var a = arr[i], b = arr[i + 1];
+      if ((b.start - a.end) > 0.75) continue;
+      var aw = a.text.trim().split(/\s+/).filter(Boolean);
+      var bw = b.text.trim().split(/\s+/).filter(Boolean);
+      if (aw.length < 2 || bw.length < 1) continue;
+
+      var lastA = aw[aw.length - 1], firstB = bw[0];
+      var lastAClean = cleanTrWord(lastA), firstBClean = cleanTrWord(firstB);
+      var aEndsSent = /[.!?…]["')\]]*$/.test(lastA);
+      var aEndsPunct = /[,;:—–]["')\]]*$/.test(lastA);
+
+      // Case A: Next cue starts with Turkish clitic ("de", "da", "mi", "ki"...)
+      if (!aEndsSent && TR_BOUNDARY_CLITICS[firstBClean]) {
+        var prevA = aw.length >= 2 ? aw[aw.length - 2] : '';
+        var prevHasPunct = /[,;:—–.!?…]$/.test(prevA);
+        if ((prevHasPunct || aw.length >= 4) && !aEndsPunct) {
+          // Move last word of cue A to start of cue B (e.g., "...kanıtladıklarını, bizimle | de..." -> "...kanıtladıklarını, | bizimle de...")
+          var moved = aw.pop();
+          bw.unshift(moved);
+          a.text = aw.join(' ');
+          b.text = bw.join(' ');
+          var shift = Math.min(0.45, Math.max(0.1, (a.end - a.start) * (moved.length / Math.max(1, a.text.length + moved.length))));
+          if (a.end - shift > a.start + 0.35) { a.end = round2(a.end - shift); b.start = a.end; }
+        } else if (bw.length >= 2) {
+          // Pull clitic back to cue A (e.g., "Bunu beğendiniz | mi? Çok..." -> "Bunu beğendiniz mi? | Çok...")
+          var pulled = bw.shift();
+          aw.push(pulled);
+          a.text = aw.join(' ');
+          b.text = bw.join(' ');
+        }
+        continue;
+      }
+
+      // Case B: Cue A ends with a dangling conjunction/modifier without punctuation
+      if (!aEndsSent && !aEndsPunct && TR_KEEP_RIGHT[lastAClean] && aw.length >= 2) {
+        var moved2 = aw.pop();
+        bw.unshift(moved2);
+        a.text = aw.join(' ');
+        b.text = bw.join(' ');
+        var shift2 = Math.min(0.4, Math.max(0.08, (a.end - a.start) * (moved2.length / Math.max(1, a.text.length + moved2.length))));
+        if (a.end - shift2 > a.start + 0.35) { a.end = round2(a.end - shift2); b.start = a.end; }
+      }
+    }
+
+    // 3. Auto-split overly long cues at the best Turkish semantic point
+    var maxWords = chunkStyle === 'short' ? 6 : (chunkStyle === 'medium' ? 10 : 16);
+    var maxChars = chunkStyle === 'short' ? 40 : (chunkStyle === 'medium' ? 68 : 105);
+    var out = [];
+    for (var j = 0; j < arr.length; j++) {
+      var queue = [arr[j]];
+      var guard = 0;
+      while (queue.length && guard < 8) {
+        guard++;
+        var cur = queue.shift();
+        var wCount = cur.text.trim().split(/\s+/).filter(Boolean).length;
+        var dur = cur.end - cur.start;
+        if ((wCount > maxWords || cur.text.length > maxChars) && wCount >= 4 && dur >= 1.1) {
+          var sp = findBestTurkishSplit(cur.text);
+          if (sp && sp.p1 && sp.p2) {
+            var pair = buildSplitPair(cur, sp.p1, sp.p2);
+            queue.unshift(pair[1]);
+            queue.unshift(pair[0]);
+            continue;
+          }
+        }
+        out.push(cur);
+      }
+    }
+    for (var m = 0; m < out.length - 1; m++) {
+      if (out[m].end > out[m + 1].start) out[m].end = round2(Math.max(out[m].start + 0.2, out[m + 1].start - 0.02));
+    }
+    return out;
+  }
+
+  els.smartFixAllBtn.onclick = function() {
+    if (!subtitles.length) return;
+    var before = subtitles.length;
+    subtitles = autoOptimizeSubtitles(subtitles, els.chunkStyle.value);
+    renderSubList(); renderPreviewFrame(); updateExportButtons();
+    setStatus('Akıllı Türkçe bölme ve ek düzeltme uygulandı (' + before + ' → ' + subtitles.length + ' satır).', 'success');
+  };
+
   function renderSubList() {
     els.subCount.textContent = subtitles.length;
     if (!subtitles.length) { els.subList.innerHTML = '<p class="hint" style="text-align:center;padding:18px 0;">Henüz altyazı yok.</p>'; return; }
@@ -876,18 +1084,49 @@
     subtitles.forEach(function(cue, idx) {
       var div = document.createElement('div'); div.className = 'sub-item'; div.dataset.index = idx;
       var origHtml = cue.orig ? ('<div class="sub-orig">Orijinal: ' + esc(cue.orig) + '</div>') : '';
-      div.innerHTML = '<div class="sub-times"><button type="button" class="btn btn-secondary btn-sm" data-a="jump">▶</button><input type="number" step="0.1" min="0" class="time-input" data-f="start" value="'+cue.start+'" /><span style="color:var(--muted);font-size:11px;">→</span><input type="number" step="0.1" min="0" class="time-input" data-f="end" value="'+cue.end+'" /><button type="button" class="btn btn-secondary btn-sm" data-a="split">✂ Böl</button><button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" data-a="del">Sil</button></div>' + origHtml + '<textarea class="sub-text-input" data-f="text">' + esc(cue.text) + '</textarea>';
+      var mergeBtnHtml = idx < subtitles.length - 1 ? '<button type="button" class="btn btn-secondary btn-sm" data-a="merge" title="Alt satırla birleştir">🔗</button>' : '';
+      div.innerHTML = '<div class="sub-times"><button type="button" class="btn btn-secondary btn-sm" data-a="jump">▶</button><input type="number" step="0.1" min="0" class="time-input" data-f="start" value="'+cue.start+'" /><span style="color:var(--muted);font-size:11px;">→</span><input type="number" step="0.1" min="0" class="time-input" data-f="end" value="'+cue.end+'" /><button type="button" class="btn btn-secondary btn-sm" data-a="split">✂ Böl</button>' + mergeBtnHtml + '<button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" data-a="del">Sil</button></div>' + origHtml + '<textarea class="sub-text-input" data-f="text">' + esc(cue.text) + '</textarea>';
+
+      var ta = div.querySelector('[data-f="text"]');
+      var lastCursor = null;
+      function saveCursor() {
+        var pos = ta.selectionStart;
+        var len = ta.value.trim().length;
+        lastCursor = (typeof pos === 'number' && pos > 0 && pos < len) ? pos : null;
+      }
+      ta.addEventListener('click', saveCursor);
+      ta.addEventListener('keyup', saveCursor);
+      ta.addEventListener('select', saveCursor);
+      ta.addEventListener('touchend', function() { setTimeout(saveCursor, 20); });
+
       div.querySelector('[data-a="jump"]').onclick = function() { els.sourceVideo.currentTime = cue.start; els.sourceVideo.play().then(function(){els.playPauseBtn.textContent='⏸'; startPreviewLoop();}).catch(function(){renderPreviewFrame();}); };
       div.querySelector('[data-a="split"]').onclick = function() {
-        var words = cue.text.trim().split(/\s+/), mid = round2((cue.start+cue.end)/2), half = Math.max(1, Math.ceil(words.length/2));
-        var p1 = words.slice(0,half).join(' '), p2 = words.slice(half).join(' ') || p1;
-        subtitles.splice(idx, 1, {start:cue.start,end:mid,orig:cue.orig,text:p1}, {start:mid,end:cue.end,orig:'',text:p2});
-        renderSubList(); renderPreviewFrame();
+        var res = splitAtCursorOrSmart(cue.text, lastCursor);
+        if (!res) { setStatus('Bu satır bölünmek için çok kısa.', 'info'); return; }
+        var pair = buildSplitPair(cue, res.p1, res.p2);
+        subtitles.splice(idx, 1, pair[0], pair[1]);
+        renderSubList(); renderPreviewFrame(); updateExportButtons();
+        setStatus(res.mode === 'cursor' ? 'Seçtiğin yerden bölündü.' : 'Türkçe cümle yapısına göre akıllı bölündü.', 'info');
       };
+      var mergeBtn = div.querySelector('[data-a="merge"]');
+      if (mergeBtn) {
+        mergeBtn.onclick = function() {
+          var next = subtitles[idx + 1];
+          if (!next) return;
+          subtitles.splice(idx, 2, {
+            start: cue.start,
+            end: next.end,
+            orig: [cue.orig, next.orig].filter(Boolean).join(' '),
+            text: (cue.text.trim() + ' ' + next.text.trim()).trim()
+          });
+          renderSubList(); renderPreviewFrame(); updateExportButtons();
+          setStatus('Alt satırla birleştirildi.', 'info');
+        };
+      }
       div.querySelector('[data-a="del"]').onclick = function() { subtitles.splice(idx,1); renderSubList(); renderPreviewFrame(); updateExportButtons(); };
       div.querySelector('[data-f="start"]').onchange = function(e) { subtitles[idx].start = Math.max(0, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
       div.querySelector('[data-f="end"]').onchange = function(e) { subtitles[idx].end = Math.max(subtitles[idx].start+0.1, round2(parseFloat(e.target.value)||0)); renderPreviewFrame(); };
-      div.querySelector('[data-f="text"]').oninput = function(e) { subtitles[idx].text = e.target.value; renderPreviewFrame(); };
+      ta.oninput = function(e) { subtitles[idx].text = e.target.value; saveCursor(); renderPreviewFrame(); };
       els.subList.appendChild(div);
     });
   }
