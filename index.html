@@ -216,12 +216,12 @@
             <option value="Zephyr">Kadın — Enerjik & Canlı</option>
           </select>
         </label>
-        <label class="field">Okuma Tonu
+        <label class="field">Dublaj Hızı
           <select id="dubTone">
-            <option value="natural" selected>Doğal & Akıcı</option>
-            <option value="energetic">Enerjik Sosyal Medya</option>
-            <option value="sports">Spor / Haber Spikeri</option>
-            <option value="casual">Samimi Sohbet</option>
+            <option value="auto" selected>Otomatik (Doğal, maks 1.12x)</option>
+            <option value="fixed">Sabit Doğal Hız (1.0x)</option>
+            <option value="brisk">Seri Sosyal Medya (1.08x)</option>
+            <option value="slow">Ağır & Vurgulu (0.95x)</option>
           </select>
         </label>
       </div>
@@ -423,7 +423,7 @@
     videoOffsetY:0, bannerEnabled:false, bannerFullWidth:true, bannerText:"", bannerBgColor:"#000000",
     bannerTextColor:"#facc15", bannerSizePct:4.2, bannerPosYPct:4, logoEnabled:true, logoPos:"top-right",
     logoSizePct:18, logoOpacity:90, logoMarginPct:4, activeLogoId:"active_logo",
-    outputMode:"sub_only", dubVoice:"Charon", dubTone:"natural", origVol:15, dubVol:100
+    outputMode:"sub_only", dubVoice:"Charon", dubTone:"auto", origVol:15, dubVol:100
   };
   var styleState = Object.assign({}, DEFAULT_STYLE);
   try { var savedSt = JSON.parse(store.get('studio_style_v4') || 'null'); if (savedSt && typeof savedSt === 'object') styleState = Object.assign({}, DEFAULT_STYLE, savedSt); } catch (e) {}
@@ -676,7 +676,7 @@
     els.logoOpacityVal.textContent = styleState.logoOpacity;
     els.outputMode.value = styleState.outputMode || 'sub_only';
     els.dubVoice.value = styleState.dubVoice || 'Charon';
-    els.dubTone.value = styleState.dubTone || 'natural';
+    var validTones = {auto:1,fixed:1,brisk:1,slow:1}; els.dubTone.value = validTones[styleState.dubTone] ? styleState.dubTone : 'auto';
     els.origVolSlider.value = styleState.origVol; els.origVolVal.textContent = styleState.origVol;
     els.dubVolSlider.value = styleState.dubVol; els.dubVolVal.textContent = styleState.dubVol;
     syncPreviewAudioState();
@@ -725,7 +725,7 @@
     updateDubUI();
   };
   els.dubVoice.onchange = function(e){ styleState.dubVoice = e.target.value; saveStyleState(); };
-  els.dubTone.onchange = function(e){ styleState.dubTone = e.target.value; saveStyleState(); };
+  els.dubTone.onchange = function(e){ styleState.dubTone = e.target.value; saveStyleState(); if (masterDubBuffer) rebuildMasterDubTrack().catch(function(){}); };
   els.origVolSlider.oninput = function(e){ styleState.origVol = parseInt(e.target.value,10); els.origVolVal.textContent = styleState.origVol; saveStyleState(); syncPreviewAudioState(); };
   els.dubVolSlider.oninput = function(e){ styleState.dubVol = parseInt(e.target.value,10); els.dubVolVal.textContent = styleState.dubVol; saveStyleState(); syncPreviewAudioState(); };
   function getTargetDimensions(videoEl, maxCap) {
@@ -1290,13 +1290,6 @@
     'gemini-2.5-flash-preview-tts',
     'gemini-2.5-pro-preview-tts'
   ];
-  var DUB_TONE_DIRECTIVES = {
-    natural: 'Speak naturally, clearly, and smoothly in Turkish',
-    energetic: 'Speak energetically, warmly, and briskly in Turkish for social media',
-    sports: 'Speak like a confident, clear Turkish sports news broadcaster',
-    casual: 'Speak casually, warmly, and conversationally in Turkish'
-  };
-
   function sleepMs(ms) {
     return new Promise(function(res) { setTimeout(res, ms); });
   }
@@ -1347,13 +1340,12 @@
     while (first < len && Math.abs(ch[first]) < thresh) first++;
     while (last > first && Math.abs(ch[last]) < thresh) last--;
     if (first >= last) { first = 0; last = len - 1; }
-    var padStart = Math.round(sr * 0.025);
-    var padEnd = Math.round(sr * 0.045);
+    var padStart = Math.round(sr * 0.02);
+    var padEnd = Math.round(sr * 0.05);
     var startIdx = Math.max(0, first - padStart);
     var endIdx = Math.min(len, last + padEnd);
     var outLen = Math.max(1, endIdx - startIdx);
 
-    var AudioCtx = window.AudioContext || window.webkitAudioContext;
     var tmpCtx = new OfflineAudioContext(1, outLen, sr);
     var outBuf = tmpCtx.createBuffer(1, outLen, sr);
     var out = outBuf.getChannelData(0);
@@ -1367,7 +1359,7 @@
     }
     var normGain = (peak > 0.02 && peak < 0.88) ? Math.min(2.2, 0.88 / peak) : (peak > 0.96 ? (0.92 / peak) : 1.0);
     var fadeIn = Math.min(Math.round(sr * 0.006), Math.floor(outLen / 4));
-    var fadeOut = Math.min(Math.round(sr * 0.012), Math.floor(outLen / 4));
+    var fadeOut = Math.min(Math.round(sr * 0.014), Math.floor(outLen / 4));
     for (var j = 0; j < outLen; j++) {
       var g = normGain;
       if (j < fadeIn) g *= (j / fadeIn);
@@ -1410,16 +1402,15 @@
     return trimAndNormalizeBuffer(buf);
   }
 
-  async function callGeminiTtsSingle(model, apiKey, text, voice, tone, fastPace) {
-    var directive = DUB_TONE_DIRECTIVES[tone] || DUB_TONE_DIRECTIVES.natural;
-    if (fastPace) directive += ', at a slightly brisk pace';
-    var promptText = directive + ': ' + text.trim();
+  async function callGeminiTtsSingle(model, apiKey, text, voice) {
+    // Send ONLY the clean Turkish text so the TTS model never speaks English instructions aloud!
+    var cleanText = String(text || '').replace(/\s+/g, ' ').trim();
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
     var resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {
@@ -1434,14 +1425,14 @@
     return { ok: resp.ok, status: resp.status, data: data };
   }
 
-  async function synthesizeLineWithRetry(apiKey, ttsQueue, text, voice, tone, fastPace) {
+  async function synthesizeLineWithRetry(apiKey, ttsQueue, text, voice) {
     var modelsToTry = cachedTtsModel ? Array.from(new Set([cachedTtsModel].concat(ttsQueue))) : ttsQueue;
     var lastErr = '';
     for (var mi = 0; mi < Math.min(modelsToTry.length, 3); mi++) {
       var model = modelsToTry[mi];
       for (var attempt = 0; attempt < 3; attempt++) {
         if (abortDub) throw new Error('CANCELLED');
-        var res = await callGeminiTtsSingle(model, apiKey, text, voice, tone, fastPace);
+        var res = await callGeminiTtsSingle(model, apiKey, text, voice);
         if (res.ok) {
           var parts = (res.data && res.data.candidates && res.data.candidates[0] && res.data.candidates[0].content && res.data.candidates[0].content.parts) || [];
           var audioPart = null;
@@ -1466,7 +1457,6 @@
           if (!okWait) throw new Error('CANCELLED');
           continue;
         }
-        // Non-429 model error -> try next model
         break;
       }
     }
@@ -1488,40 +1478,60 @@
     for (var k = 0; k < subtitles.length; k++) {
       if (subtitles[k].end > lastEnd) lastEnd = subtitles[k].end;
     }
-    var totalDur = Math.max(isFinite(els.sourceVideo.duration) ? els.sourceVideo.duration : 0, lastEnd + 0.5, 1);
+    var videoDur = isFinite(els.sourceVideo.duration) ? els.sourceVideo.duration : 0;
+    var totalDur = Math.max(videoDur, lastEnd + 0.5, 1);
     var sr = 24000;
-    var offline = new OfflineAudioContext(1, Math.ceil(totalDur * sr), sr);
+    var offline = new OfflineAudioContext(1, Math.ceil((totalDur + 0.5) * sr), sr);
+
+    var speedMode = styleState.dubTone || 'auto';
+    var cursorTime = 0;
 
     for (var j = 0; j < readyCues.length; j++) {
       var item = readyCues[j];
       var cue = item.cue;
       var buf = item.buf;
-      var nextStart = (j + 1 < readyCues.length) ? readyCues[j + 1].cue.start : (totalDur - 0.05);
-      var desiredEnd = Math.min(nextStart - 0.03, Math.max(cue.end, cue.end + 0.45));
-      var slot = Math.max(0.32, desiredEnd - cue.start);
+      // Never overlap previous spoken word: start at cue.start or right after previous line finishes
+      var actualStart = Math.max(0, cue.start, j === 0 ? 0 : (cursorTime + 0.04));
+      if (actualStart >= totalDur - 0.1) break;
+
+      var nextStart = (j + 1 < readyCues.length) ? readyCues[j + 1].cue.start : totalDur;
+      var slot = Math.max(0.5, nextStart - actualStart - 0.04);
 
       var rate = 1.0;
-      if (buf.duration > slot) {
-        rate = Math.min(1.38, buf.duration / slot);
+      if (speedMode === 'fixed') rate = 1.0;
+      else if (speedMode === 'brisk') rate = 1.08;
+      else if (speedMode === 'slow') rate = 0.95;
+      else {
+        // Gentle auto-fit capped at 1.12x max so deep voices never turn high-pitched/chipmunk
+        if (buf.duration > slot) {
+          rate = Math.min(1.12, buf.duration / slot);
+        }
       }
+
       var playDur = buf.duration / rate;
+      var maxEnd = totalDur - 0.02;
+      var clipEnd = Math.min(maxEnd, actualStart + playDur);
+      var actualPlayDur = clipEnd - actualStart;
+      if (actualPlayDur <= 0.08) break;
+
       var src = offline.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = rate;
 
       var gain = offline.createGain();
-      gain.gain.setValueAtTime(1.0, Math.max(0, cue.start));
-      if (playDur > slot) {
-        var fadeStart = Math.max(cue.start + 0.05, cue.start + slot - 0.045);
+      gain.gain.setValueAtTime(1.0, actualStart);
+      if (clipEnd < actualStart + playDur - 0.02) {
+        var fadeStart = Math.max(actualStart + 0.02, clipEnd - 0.06);
         gain.gain.setValueAtTime(1.0, fadeStart);
-        gain.gain.linearRampToValueAtTime(0.0, cue.start + slot);
+        gain.gain.linearRampToValueAtTime(0.0, clipEnd);
       }
       src.connect(gain);
       gain.connect(offline.destination);
-      src.start(Math.max(0, cue.start));
-      if (playDur > slot) {
-        src.stop(Math.max(0.05, cue.start + slot + 0.01));
+      src.start(actualStart);
+      if (clipEnd < actualStart + playDur - 0.01) {
+        src.stop(clipEnd + 0.01);
       }
+      cursorTime = clipEnd;
     }
 
     masterDubBuffer = await offline.startRendering();
@@ -1567,7 +1577,7 @@
       var buf = await synthesizeLineWithRetry(
         apiKey, ttsQueue,
         'Merhaba, bu sesle videolarına doğal Türkçe dublaj yapabilirsin.',
-        styleState.dubVoice, styleState.dubTone, false
+        styleState.dubVoice
       );
       var blob = audioBufferToWavBlob(buf);
       var u = URL.createObjectURL(blob);
@@ -1593,10 +1603,8 @@
       var cue = subtitles[idx];
       setStatus('Satır ' + (idx + 1) + ' yeniden seslendiriliyor (' + styleState.dubVoice + ')...', 'info', 40);
       var ttsQueue = await fetchRankedTtsModels(apiKey);
-      var dur = Math.max(0.5, cue.end - cue.start);
-      var fastPace = (cue.text.trim().length / dur) > 19;
-      var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, cue.text.trim(), styleState.dubVoice, styleState.dubTone, fastPace);
-      cue._dub = { text: cue.text.trim(), voice: styleState.dubVoice, tone: styleState.dubTone, buffer: buf };
+      var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, cue.text.trim(), styleState.dubVoice);
+      cue._dub = { text: cue.text.trim(), voice: styleState.dubVoice, buffer: buf };
       await rebuildMasterDubTrack();
       if (styleState.outputMode === 'sub_only') {
         styleState.outputMode = 'dub_and_sub';
@@ -1629,7 +1637,6 @@
       var ttsQueue = await fetchRankedTtsModels(apiKey);
       var total = subtitles.length;
       var voice = styleState.dubVoice || 'Charon';
-      var tone = styleState.dubTone || 'natural';
       var generatedNow = 0;
 
       for (var i = 0; i < total; i++) {
@@ -1637,16 +1644,14 @@
         var cue = subtitles[i];
         var txt = (cue.text || '').trim();
         if (!txt) continue;
-        // Skip API call if this exact line was already dubbed with same voice & tone
-        if (cue._dub && cue._dub.buffer && cue._dub.text === txt && cue._dub.voice === voice && cue._dub.tone === tone) {
+        // Skip API call if this exact line was already dubbed with same voice
+        if (cue._dub && cue._dub.buffer && cue._dub.text === txt && cue._dub.voice === voice) {
           continue;
         }
         var pct = Math.min(92, Math.round(((i + 0.3) / total) * 90) + 5);
         setStatus('🎙️ Dublaj oluşturuluyor: Satır ' + (i + 1) + ' / ' + total + ' (' + voice + ')...', 'info', pct);
-        var dur = Math.max(0.5, cue.end - cue.start);
-        var fastPace = (txt.length / dur) > 19;
-        var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, txt, voice, tone, fastPace);
-        cue._dub = { text: txt, voice: voice, tone: tone, buffer: buf };
+        var buf = await synthesizeLineWithRetry(apiKey, ttsQueue, txt, voice);
+        cue._dub = { text: txt, voice: voice, buffer: buf };
         generatedNow++;
         if (i < total - 1 && !abortDub) await sleepMs(180);
       }
